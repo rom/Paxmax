@@ -17,6 +17,13 @@ You can press a direction a little before you reach a junction: Pax
 remembers it and turns as soon as possible. Keys can be rebound under
 **Settings → Controls**. **How to Play** lists every item and enemy.
 
+On phones and tablets you can play in portrait or landscape. Swipe
+anywhere on the maze, or use the on-screen d-pad, which sits under the
+maze in portrait and beside it in landscape. The d-pad appears
+automatically on touch screens; **Settings → Graphics → Touch controls**
+can force it on or off. Adding the page to the home screen runs it
+full-screen.
+
 When the game ends with a score that makes the top 10 for its
 difficulty, you are asked for your name. **High Scores** shows the
 tables per difficulty and overall.

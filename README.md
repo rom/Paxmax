@@ -17,6 +17,7 @@ kinds of monsters along the way.
 * 6 difficulty levels: Super Easy, Easy, Normal, Hard, Super Hard, Insane
 * Synthesized background music for every level, plus sound effects (no audio files)
 * Top 10 high-score table per difficulty, checked against signed game sessions
+* Responsive: plays on phones and tablets in portrait or landscape, as well as on desktops
 * Rebindable keys, gamepad and touch controls, colour themes and graphics options
 * Single static binary with the client embedded; everything is configurable from the command line, a YAML file or environment variables
 * Linux hardening: Landlock, seccomp-bpf, capability dropping, `no_new_privs`, a hardened systemd unit, SELinux and AppArmor policies
@@ -31,6 +32,14 @@ kinds of monsters along the way.
 | Level 6: Cyber Grid | Level 4: Lava Depths, with treats and active power-ups |
 | ![Top 10 high-score table](docs/screenshots/highscores.webp) | ![Theme settings](docs/screenshots/settings.webp) |
 | Top 10 per difficulty | Settings: themes, colours, keys, audio, graphics |
+
+On phones and tablets, the layout adapts to the orientation. In portrait the touch controls sit under the maze; in landscape they sit beside it, and the HUD moves into side columns.
+
+<p align="center">
+  <img src="docs/screenshots/phone-portrait.webp" alt="Phone in portrait: Frozen Labyrinth with the d-pad under the maze" height="300">
+  &nbsp;
+  <img src="docs/screenshots/phone-landscape.webp" alt="Phone in landscape: Toxic Swamp with the HUD and touch controls beside the maze" height="300">
+</p>
 
 ## Quick start
 

@@ -157,6 +157,29 @@ files.
   The ambient background (stars, snow, embers, bubbles, synthwave grid,
   aurora, gears and so on) depends on the theme.
 
+### Responsive layout
+
+The game is built to work on phones and tablets as well as desktops, in
+either orientation.
+
+* **Screen layout.** `main.js` works out which edges of the screen to
+  keep clear: the device's safe areas (notches, home indicator) and,
+  when the on-screen controls are on, the space they take up. In
+  portrait the d-pad and pause button get a strip under the maze; in
+  landscape they sit beside it. The renderer's `layout()` fits the maze
+  into the rest and recomputes whenever the window is resized or the
+  device is rotated.
+* **HUD.** The HUD has a minimum size, so it stays readable on phones
+  even when the maze tiles are tiny. When there is room beside the maze
+  (landscape phones, wide desktops), the HUD moves into side columns.
+  The maze then gets the full height.
+* **Menus.** Every menu screen scrolls when it is taller than the
+  viewport, and the Back button stays pinned at the bottom. Narrow
+  screens drop the less important table columns, and short landscape
+  screens use smaller headings. The title parade runs in the free
+  space under the menu, and fades into the background when there is
+  none.
+
 ### Audio
 
 Nothing is sampled. `AudioEngine` builds a mixer: the music bus feeds a

@@ -51,6 +51,7 @@ class App {
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
 
+    window.addEventListener('resize', () => this.updateInsets());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.mode === 'playing') this.pause();
     });
@@ -75,7 +76,39 @@ class App {
   updateTouchpad() {
     const touch = matchMedia('(pointer: coarse)').matches;
     const on = this.settings.touchControls === 'on' || (this.settings.touchControls === 'auto' && touch);
+    this.touchOn = on;
     document.getElementById('touchpad').classList.toggle('hidden', !(on && this.mode === 'playing'));
+    this.updateInsets();
+  }
+
+  /**
+   * Tells the renderer which edges of the screen to keep the maze away
+   * from: the device's safe areas (notches, home indicator) and, when the
+   * on-screen controls are enabled, the space they occupy. In portrait
+   * the controls sit below the maze; in landscape they sit beside it.
+   */
+  updateInsets() {
+    const cs = getComputedStyle(document.documentElement);
+    const env = (n) => parseFloat(cs.getPropertyValue(n)) || 0;
+    const ins = { top: env('--sat'), right: env('--sar'), bottom: env('--sab'), left: env('--sal') };
+    this.renderer.safe = { ...ins };
+    const pad = document.getElementById('touchpad');
+    if (this.touchOn) {
+      const W = window.innerWidth, H = window.innerHeight;
+      const wasHidden = pad.classList.contains('hidden');
+      pad.classList.remove('hidden'); // measure even while hidden (menus)
+      const d = pad.querySelector('.dpad').getBoundingClientRect();
+      const b = pad.querySelector('.pause-btn').getBoundingClientRect();
+      pad.classList.toggle('hidden', wasHidden);
+      if (W < H * 1.15) {
+        ins.bottom = Math.max(ins.bottom, H - Math.min(d.top, b.top) + 6);
+      } else {
+        const side = Math.max(d.right, W - b.left) + 8;
+        ins.left = Math.max(ins.left, side);
+        ins.right = Math.max(ins.right, side);
+      }
+    }
+    this.renderer.insets = ins;
   }
 
   bindInput() {
@@ -98,6 +131,16 @@ class App {
         document.getElementById('btn-play').click();
       }
     });
+  }
+
+  /** Lowest point (CSS px) of the visible menu screen's content. */
+  menuContentBottom() {
+    const scr = document.querySelector('#ui > .screen:not(.hidden)');
+    if (!scr) return 0;
+    if (scr.scrollHeight > scr.clientHeight + 2) return window.innerHeight; // scrolling: no free space
+    let bottom = 0;
+    for (const el of scr.children) bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
+    return bottom;
   }
 
   toggleFullscreen() {
@@ -184,6 +227,10 @@ class App {
     this.t += dt;
     this.input.pollGamepads();
     if (this.mode === 'menu') {
+      if (!(this.clearAt > this.t)) {
+        this.clearAt = this.t + 0.25;
+        this.renderer.titleClear = this.menuContentBottom();
+      }
       this.renderer.drawTitle(this.t, dt);
     } else {
       // fixed-ish sub-steps keep collisions reliable on slow frames
