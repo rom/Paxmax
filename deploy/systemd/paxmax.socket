@@ -1,0 +1,49 @@
+# /etc/systemd/system/paxmax.socket
+#
+# Socket activation for Paxmax. PID 1 (root) binds the privileged ports and
+# hands the already-listening sockets to paxmax-socket.service via the
+# sd_listen_fds(3) protocol (LISTEN_FDS / LISTEN_PID / LISTEN_FDNAMES).
+#
+# Because the service never calls bind() itself it needs NO capabilities, and
+# it can even run with PrivateNetwork=yes -- see paxmax-socket.service.
+#
+# File-descriptor order matters: paxmax treats the FIRST passed fd as the
+# main (HTTPS) listener and the optional SECOND fd as the plain-HTTP
+# redirect listener, so keep the ListenStream= lines in this order.
+#
+#   systemctl enable --now paxmax.socket
+#   (do not also enable paxmax.service -- both would want the same ports)
+#
+# Behind a firewall/LAN only? Replace "443" with e.g. "192.0.2.10:443" or
+# "[::]:8443". To serve plain HTTP only, delete the second ListenStream=
+# and its FileDescriptorName=.
+
+[Unit]
+Description=Paxmax maze game server (listening sockets)
+Documentation=https://github.com/rom/paxmax
+
+[Socket]
+# fd 3: HTTPS game server. A bare port listens on all addresses, IPv4+IPv6.
+ListenStream=443
+# fd 4: plain HTTP -> HTTPS redirect.
+ListenStream=80
+# FileDescriptorName= names *all* fds of this socket unit (it is per-unit,
+# not per-ListenStream=), so $LISTEN_FDNAMES will be "paxmax:paxmax".
+# Paxmax identifies the listeners by position (first = main, second =
+# redirect), which systemd guarantees follows the ListenStream= order above.
+# If you need distinct names, split into two .socket units that both say
+# Service=paxmax-socket.service -- but then fd order is no longer defined,
+# so prefer this single-unit layout.
+FileDescriptorName=paxmax
+
+# One long-running server process gets all connections (not inetd-style).
+Accept=no
+Service=paxmax-socket.service
+Backlog=4096
+ReusePort=no
+NoDelay=yes
+# The sockets stay open in PID 1 across service restarts, so connection
+# attempts during a restart queue in the backlog instead of being refused.
+
+[Install]
+WantedBy=sockets.target

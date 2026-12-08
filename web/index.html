@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05040f">
+  <meta name="description" content="PAXMAX – a neon maze chase game with fruits, candy, cookies, ghosts and monsters.">
+  <title>PAXMAX</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <canvas id="game" aria-label="Game area"></canvas>
+
+  <div id="ui">
+    <!-- main menu -->
+    <section id="menu" class="screen" aria-label="Main menu">
+      <h1 class="logo" id="logo" aria-label="PAXMAX"></h1>
+      <p class="tagline">Chomp the dots · Feast on treats · Outsmart the monsters</p>
+      <div class="panel menu-panel">
+        <div class="field">
+          <span class="field-label">Difficulty</span>
+          <div class="chips" id="difficulty-chips" role="radiogroup" aria-label="Difficulty"></div>
+          <p class="hint" id="difficulty-desc"></p>
+        </div>
+        <div class="field" id="level-field">
+          <span class="field-label">Start at level</span>
+          <div class="stepper">
+            <button class="btn small" id="level-prev" aria-label="Previous level">◀</button>
+            <span id="level-value">1</span>
+            <button class="btn small" id="level-next" aria-label="Next level">▶</button>
+          </div>
+          <p class="hint" id="level-name"></p>
+        </div>
+        <button class="btn primary big" id="btn-play">▶ PLAY</button>
+        <div class="row">
+          <button class="btn" id="btn-scores">🏆 High Scores</button>
+          <button class="btn" id="btn-help">❓ How to Play</button>
+          <button class="btn" id="btn-settings">⚙ Settings</button>
+        </div>
+      </div>
+      <p class="footer" id="footer"></p>
+    </section>
+
+    <!-- high scores -->
+    <section id="scores" class="screen hidden" aria-label="High scores">
+      <h2 class="title">🏆 TOP 10</h2>
+      <div class="panel wide">
+        <div class="tabs" id="score-tabs" role="tablist"></div>
+        <table class="scores-table">
+          <thead><tr><th>#</th><th>Name</th><th class="num">Score</th><th class="num">Level</th><th>Difficulty</th><th>Date</th></tr></thead>
+          <tbody id="score-rows"></tbody>
+        </table>
+        <p class="hint center" id="score-status"></p>
+        <button class="btn" data-back>◀ Back</button>
+      </div>
+    </section>
+
+    <!-- help -->
+    <section id="help" class="screen hidden" aria-label="How to play">
+      <h2 class="title">HOW TO PLAY</h2>
+      <div class="panel wide scroll">
+        <p>Guide <b>Pax</b> through the maze and eat every dot to clear the level. Glowing <b>power orbs</b> turn
+          enemies blue: eat them for big points! Touching a normal enemy costs a heart; lose all hearts and you lose a life.
+          There are 12 themed levels, then endless mode.</p>
+        <h3>Controls</h3>
+        <p id="help-controls"></p>
+        <h3>Fruits, candy &amp; cookies</h3>
+        <div class="catalog" id="help-items"></div>
+        <h3>Enemies</h3>
+        <div class="catalog" id="help-enemies"></div>
+        <button class="btn" data-back>◀ Back</button>
+      </div>
+    </section>
+
+    <!-- settings -->
+    <section id="settings" class="screen hidden" aria-label="Settings">
+      <h2 class="title">⚙ SETTINGS</h2>
+      <div class="panel wide">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="controls">Controls</button>
+          <button class="tab" data-tab="audio">Audio</button>
+          <button class="tab" data-tab="graphics">Graphics</button>
+          <button class="tab" data-tab="theme">Theme</button>
+        </div>
+        <div class="tab-panel" data-panel="controls">
+          <table class="keys-table"><tbody id="key-rows"></tbody></table>
+          <p class="hint">Click a key to rebind it, then press the new key (Esc cancels, Backspace clears). Gamepads and touch swipes work too.</p>
+          <button class="btn small" id="keys-reset">Reset to defaults</button>
+        </div>
+        <div class="tab-panel hidden" data-panel="audio">
+          <label class="setting"><span>Music</span><input type="checkbox" id="set-musicOn"></label>
+          <label class="setting"><span>Music volume</span><input type="range" id="set-musicVolume" min="0" max="1" step="0.05"></label>
+          <label class="setting"><span>Sound effects</span><input type="checkbox" id="set-sfxOn"></label>
+          <label class="setting"><span>Effects volume</span><input type="range" id="set-sfxVolume" min="0" max="1" step="0.05"></label>
+        </div>
+        <div class="tab-panel hidden" data-panel="graphics">
+          <label class="setting"><span>Glow effects</span>
+            <select id="set-glow"><option value="high">High</option><option value="low">Low</option><option value="off">Off</option></select></label>
+          <label class="setting"><span>Particles &amp; backgrounds</span>
+            <select id="set-particles"><option value="high">High</option><option value="low">Low</option><option value="off">Off</option></select></label>
+          <label class="setting"><span>Screen shake</span><input type="checkbox" id="set-screenShake"></label>
+          <label class="setting"><span>Reduce flashing</span><input type="checkbox" id="set-reduceFlashing"></label>
+          <label class="setting"><span>Retro CRT scanlines</span><input type="checkbox" id="set-crt"></label>
+          <label class="setting"><span>Show FPS</span><input type="checkbox" id="set-showFps"></label>
+          <label class="setting"><span>Touch controls</span>
+            <select id="set-touchControls"><option value="auto">Auto</option><option value="on">Always</option><option value="off">Never</option></select></label>
+        </div>
+        <div class="tab-panel hidden" data-panel="theme">
+          <label class="setting"><span>Menu theme</span><select id="set-uiTheme"></select></label>
+          <label class="setting"><span>Maze theme</span><select id="set-mazeTheme"></select></label>
+          <label class="setting"><span>Pax colour</span><input type="color" id="set-playerColor"></label>
+          <div class="swatches" id="player-swatches"></div>
+          <label class="setting"><span>Ghost colours</span>
+            <select id="set-ghostPalette"><option value="classic">Classic</option><option value="neon">Neon</option><option value="pastel">Pastel</option><option value="colorblind">Colour-blind friendly</option></select></label>
+          <canvas id="theme-preview" class="preview" width="480" height="96"></canvas>
+        </div>
+        <button class="btn" data-back>◀ Back</button>
+      </div>
+    </section>
+
+    <!-- pause -->
+    <section id="pause" class="screen hidden" aria-label="Paused">
+      <h2 class="title">PAUSED</h2>
+      <div class="panel">
+        <button class="btn primary" id="btn-resume">▶ Resume</button>
+        <button class="btn" id="btn-pause-settings">⚙ Settings</button>
+        <button class="btn" id="btn-pause-help">❓ How to Play</button>
+        <button class="btn danger" id="btn-quit">✖ Quit to menu</button>
+      </div>
+    </section>
+
+    <!-- game over -->
+    <section id="gameover" class="screen hidden" aria-label="Game over">
+      <h2 class="title gameover-title">GAME OVER</h2>
+      <div class="panel">
+        <div class="final-score" id="final-score">0</div>
+        <div class="stats" id="final-stats"></div>
+        <form id="name-form" class="hidden" autocomplete="off">
+          <p class="new-high">★ NEW HIGH SCORE! ★</p>
+          <label for="name-input">Enter your name</label>
+          <div class="row">
+            <input id="name-input" maxlength="12" spellcheck="false" required>
+            <button class="btn primary" type="submit">Save</button>
+          </div>
+        </form>
+        <p class="hint center" id="submit-status"></p>
+        <div class="row">
+          <button class="btn primary" id="btn-again">↻ Play again</button>
+          <button class="btn" id="btn-over-scores">🏆 Scores</button>
+          <button class="btn" id="btn-menu">☰ Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="touchpad" class="hidden" aria-hidden="true">
+    <div class="dpad">
+      <button data-dir="up" class="up">▲</button>
+      <button data-dir="left" class="left">◀</button>
+      <button data-dir="right" class="right">▶</button>
+      <button data-dir="down" class="down">▼</button>
+    </div>
+    <button class="pause-btn" data-action="pause">❚❚</button>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">PAXMAX needs JavaScript to run.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# File contexts for the Paxmax game server (see paxmax.te).
+# Apply after install with:  restorecon -RFv /usr/local/bin/paxmax /etc/paxmax /var/lib/paxmax /var/lib/private/paxmax
+
+# Entry point (scripts/install.sh default; /usr/bin for distro packages)
+/usr/local/bin/paxmax	--	gen_context(system_u:object_r:paxmax_exec_t,s0)
+/usr/bin/paxmax		--	gen_context(system_u:object_r:paxmax_exec_t,s0)
+
+# Configuration, including /etc/paxmax/tls/{cert,key}.pem
+/etc/paxmax(/.*)?		gen_context(system_u:object_r:paxmax_conf_t,s0)
+
+# State directory (scores.json). Plain (non-DynamicUser) layout ...
+/var/lib/paxmax(/.*)?		gen_context(system_u:object_r:paxmax_var_lib_t,s0)
+# ... and the systemd DynamicUser=yes + StateDirectory=paxmax layout, where
+# the real directory is /var/lib/private/paxmax and /var/lib/paxmax is a
+# symlink to it (the pattern above also labels that symlink).
+/var/lib/private/paxmax(/.*)?	gen_context(system_u:object_r:paxmax_var_lib_t,s0)

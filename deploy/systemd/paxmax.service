@@ -1,0 +1,227 @@
+# /etc/systemd/system/paxmax.service
+#
+# Paxmax game server -- hardened systemd unit (direct-bind variant).
+#
+# The process binds its own listening socket(s). For an alternative that
+# needs *zero* capabilities and no network namespace access at all, see
+# paxmax.socket + paxmax-socket.service in this directory.
+#
+# Install:
+#   install -m 0755 bin/paxmax /usr/local/bin/paxmax
+#   install -D -m 0644 paxmax.example.yaml /etc/paxmax/paxmax.yaml
+#   install -m 0644 deploy/systemd/paxmax.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now paxmax
+# (scripts/install.sh does all of this idempotently.)
+#
+# Inspect the sandbox:
+#   systemd-analyze security paxmax.service
+#   systemd-analyze verify  /etc/systemd/system/paxmax.service
+#
+# Local tweaks belong in a drop-in, not in this file:
+#   systemctl edit paxmax       # creates /etc/systemd/system/paxmax.service.d/override.conf
+#
+# Notes on the design choices are inline below. Everything here has been
+# chosen so that a static Go net/http server (CGO_ENABLED=0) keeps working.
+
+[Unit]
+Description=Paxmax maze game server
+Documentation=https://github.com/rom/paxmax
+After=network-online.target
+Wants=network-online.target
+# Give up after 5 crashes in 60s instead of flapping forever.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+# "exec" = the unit only counts as started once execve() of the binary
+# succeeded, so a missing/broken binary is reported as a start failure.
+Type=exec
+ExecStart=/usr/local/bin/paxmax --config /etc/paxmax/paxmax.yaml
+# The server re-reads its TLS certificate/key on SIGHUP. Certificate renewal
+# hooks (scripts/letsencrypt.sh --install-hook) run `systemctl reload paxmax`.
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2s
+# net/http.Server.Shutdown on SIGTERM; give in-flight games a moment.
+TimeoutStopSec=15s
+
+# ---------------------------------------------------------------------------
+# Identity and directories
+# ---------------------------------------------------------------------------
+# A transient UID/GID is allocated on every start; nothing on disk is owned by
+# a long-lived "paxmax" account. DynamicUser= implies ProtectSystem=strict,
+# ProtectHome=read-only, PrivateTmp=yes, RemoveIPC=yes, NoNewPrivileges=yes,
+# RestrictSUIDSGID=yes -- they are repeated below for readability.
+DynamicUser=yes
+
+# /var/lib/paxmax (scores.json). With DynamicUser this is really
+# /var/lib/private/paxmax, exposed as /var/lib/paxmax inside the sandbox and
+# chown'ed to the dynamic UID on each start. Writable despite
+# ProtectSystem=strict. $STATE_DIRECTORY is set for the process.
+# The binary's default --data-dir is /var/lib/paxmax, which matches.
+StateDirectory=paxmax
+StateDirectoryMode=0700
+
+# /etc/paxmax -- read-only for the service. Note: the dynamic user is *not*
+# root, so the config must be world-readable (0644) or passed in as a
+# credential (see below). Do NOT rely on the dynamic user reading
+# /etc/paxmax/tls/key.pem directly; use LoadCredential= for that.
+ConfigurationDirectory=paxmax
+ConfigurationDirectoryMode=0755
+
+# ---------------------------------------------------------------------------
+# TLS key material via systemd credentials
+# ---------------------------------------------------------------------------
+# LoadCredential= reads the files as root (PID 1) *before* dropping to the
+# dynamic user and places private copies in a per-service ramfs at
+# $CREDENTIALS_DIRECTORY (usually /run/credentials/paxmax.service), readable
+# only by the service. The originals can stay 0600 root:root -- including the
+# letsencrypt archive, which the dynamic user could never read itself.
+#
+# Paxmax expands environment variables in config paths and flags, so either
+# put this in /etc/paxmax/paxmax.yaml:
+#     tls:
+#       enabled: true
+#       cert_file: ${CREDENTIALS_DIRECTORY}/tls.crt
+#       key_file:  ${CREDENTIALS_DIRECTORY}/tls.key
+# or override
+# ExecStart in a drop-in. In ExecStart, use the %d specifier (= credentials
+# directory) because systemd itself expands the command line:
+#     ExecStart=
+#     ExecStart=/usr/local/bin/paxmax --config /etc/paxmax/paxmax.yaml \
+#         --tls --port 443 --http-redirect-port 80 \
+#         --tls-cert %d/tls.crt --tls-key %d/tls.key
+#
+# Pick ONE source. Missing credential files make the unit fail to start,
+# which is why these are commented out by default (default config is plain
+# HTTP on :8080).
+#
+# a) Files deployed by scripts/letsencrypt.sh --deploy or gen-selfsigned.sh:
+#LoadCredential=tls.crt:/etc/paxmax/tls/cert.pem
+#LoadCredential=tls.key:/etc/paxmax/tls/key.pem
+# b) Straight from certbot's live directory (no copy step needed):
+#LoadCredential=tls.crt:/etc/letsencrypt/live/example.com/fullchain.pem
+#LoadCredential=tls.key:/etc/letsencrypt/live/example.com/privkey.pem
+#
+# Caveat: SIGHUP makes paxmax re-read the files *it* sees. With
+# LoadCredential= those are a snapshot copied at service start, so a reload
+# alone does not pick up a renewed certificate -- a restart is needed. The
+# deploy hook installed by scripts/letsencrypt.sh detects this (it checks
+# `systemctl show -P LoadCredential paxmax`) and restarts instead of
+# reloading. Without LoadCredential= (key made readable to the service some
+# other way), plain `systemctl reload paxmax` gives zero-downtime renewal.
+
+# ---------------------------------------------------------------------------
+# Capabilities
+# ---------------------------------------------------------------------------
+# Only needed to bind ports < 1024 (443/80). If you stay on :8080 (default)
+# or put nginx in front, you can drop both lines to "=" (empty) -- or use the
+# socket-activated variant, which never needs it.
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+# --run-as is pointless (and would be blocked by the syscall filter below)
+# here: systemd already starts us unprivileged.
+
+# PrivateUsers= is deliberately NOT enabled. It would run the service in a
+# new user namespace; capabilities held there are scoped to that namespace,
+# but the network namespace is still owned by the init user namespace, so
+# CAP_NET_BIND_SERVICE would no longer let us bind 80/443 (bind() -> EACCES).
+# If you only listen on :8080 (and drop the capability lines above), you can
+# safely add:
+#PrivateUsers=yes
+# The socket-activated variant enables it because it never binds itself.
+
+# ---------------------------------------------------------------------------
+# Filesystem
+# ---------------------------------------------------------------------------
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+UMask=0077
+# Static binary: nothing besides the binary itself ever needs to be executed
+# (no dynamic loader, no helpers). Everything else is mounted noexec.
+# If you ever build with CGO, add /usr/lib /lib /lib64 to ExecPaths=.
+NoExecPaths=/
+ExecPaths=/usr/local/bin/paxmax
+# Hide other processes and all of /proc except /proc/<pid> entries.
+# Side effect: /proc/sys/net/core/somaxconn becomes unreadable, so Go falls
+# back to its built-in listen backlog. That is harmless for a game server;
+# remove ProcSubset=pid if you need a huge accept backlog.
+ProtectProc=invisible
+ProcSubset=pid
+
+# ---------------------------------------------------------------------------
+# Kernel / system state
+# ---------------------------------------------------------------------------
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+KeyringMode=private
+LockPersonality=yes
+# The Go runtime never maps W+X memory; safe.
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RemoveIPC=yes
+PrivateIPC=yes
+
+# ---------------------------------------------------------------------------
+# Network
+# ---------------------------------------------------------------------------
+# AF_UNIX is needed for journald/syslog logging.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# Optional eBPF IP firewall (cgroup-level, applies to inbound and outbound).
+# Useful for a LAN-only party server. "any" first, then the allowlist:
+#IPAddressDeny=any
+#IPAddressAllow=localhost
+#IPAddressAllow=192.168.0.0/16 10.0.0.0/8 fd00::/8
+
+# ---------------------------------------------------------------------------
+# System call filter
+# ---------------------------------------------------------------------------
+# Allowlist: @system-service covers everything a Go net/http server uses
+# (epoll_*, futex, clone/clone3, sched_getaffinity, rt_sig*, accept4,
+# getrandom, madvise, mmap, ...). @sandbox (landlock_*, seccomp) is added so
+# paxmax's own in-process --sandbox can stack its stricter filter on top.
+SystemCallFilter=@system-service @sandbox
+# Then subtract groups we never need. Entries prefixed with "~" are removed
+# from the allowlist above.
+#   @privileged : setuid/setgroups/capset/chroot/... (no --run-as under systemd)
+#   @resources  : setrlimit/sched_setaffinity/setpriority. The Go runtime
+#                 tries to raise RLIMIT_NOFILE at startup; it ignores EPERM,
+#                 and LimitNOFILE= below already sets soft=hard.
+#   @mount @debug @module @raw-io @reboot @swap @clock @cpu-emulation
+#   @obsolete @keyring
+SystemCallFilter=~@privileged @resources @mount @debug @module @raw-io @reboot @swap @clock @cpu-emulation @obsolete @keyring
+# ...but re-allow capset(2): after binding, paxmax's own sandbox drops every
+# capability (security.drop_caps, on by default) via capset. Without this it
+# would log "sandbox layer unavailable" -- or refuse to start with
+# security.strict_sandbox: true. capset can only ever lower privileges here
+# because of NoNewPrivileges= and the bounding set.
+SystemCallFilter=capset
+# Return EPERM rather than killing the process: Go treats EPERM from optional
+# calls gracefully, a SIGSYS kill would be an outage.
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+
+# ---------------------------------------------------------------------------
+# Resource limits (tune to your player count)
+# ---------------------------------------------------------------------------
+# One fd per WebSocket/HTTP connection plus a few files.
+LimitNOFILE=65536
+LimitCORE=0
+MemoryMax=512M
+# Go creates ~GOMAXPROCS+few OS threads; 256 is plenty and stops fork bombs.
+TasksMax=256
+#CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

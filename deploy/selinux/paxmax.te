@@ -1,0 +1,157 @@
+## <summary>Paxmax maze game server</summary>
+#
+# SELinux policy module for the Paxmax game server, written against the
+# reference policy (refpolicy / Fedora selinux-policy-devel) interfaces.
+#
+# Build and install with ./build.sh, which runs
+#   make -f /usr/share/selinux/devel/Makefile paxmax.pp
+#   semodule -i paxmax.pp
+# then labels the port and restores file contexts.
+#
+# What paxmax_t may do:
+#   * be started by systemd (init_daemon_domain), incl. NoNewPrivileges=yes
+#   * bind TCP: its own paxmax_port_t (8080 by default) and http_port_t (80/443)
+#   * accept()/serve on sockets inherited via systemd socket activation
+#   * read its config (/etc/paxmax, paxmax_conf_t) and TLS certs (cert_t)
+#   * manage its state dir (/var/lib/paxmax, paxmax_var_lib_t)
+#   * log via syslog/journald, read random devices, minimal /proc
+#   * drop privileges (--run-as): capability setuid/setgid
+# What it may NOT do (by omission): execute anything except its own entry
+# point, open outbound connections (no name_connect rules), or write
+# anywhere outside /var/lib/paxmax.
+#
+# Debug denials with:  ausearch -m AVC,USER_AVC -c paxmax -ts recent
+# Temporarily permissive (domain only):  semanage permissive -a paxmax_t
+
+policy_module(paxmax, 1.0.0)
+
+########################################
+#
+# Declarations
+#
+
+## Process domain and entry point
+type paxmax_t;
+type paxmax_exec_t;
+init_daemon_domain(paxmax_t, paxmax_exec_t)
+
+## /etc/paxmax (config + /etc/paxmax/tls)
+type paxmax_conf_t;
+files_config_file(paxmax_conf_t)
+
+## /var/lib/paxmax (scores.json)
+type paxmax_var_lib_t;
+files_type(paxmax_var_lib_t)
+
+## TCP port type (default 8080). Assigned with:
+##   semanage port -a -t paxmax_port_t -p tcp 8080
+## (use -m instead of -a where 8080 is already http_cache_port_t)
+type paxmax_port_t;
+corenet_port(paxmax_port_t)
+
+########################################
+#
+# Local policy
+#
+
+# systemd units use NoNewPrivileges=yes; a domain transition under NNP is
+# only permitted with an explicit nnp_transition (and nosuid_transition for
+# nosuid mounts). Newer init_daemon_domain() implementations already grant
+# this; repeating it is harmless.
+gen_require(`
+	type init_t;
+	class process2 { nnp_transition nosuid_transition };
+')
+allow init_t paxmax_t:process2 { nnp_transition nosuid_transition };
+
+# --- Self ---------------------------------------------------------------
+# net_bind_service: ports < 1024 when started with AmbientCapabilities.
+# setuid/setgid/chown: --run-as USER (chowns the data dir to USER, then
+# drops root after binding).
+# setpcap: the built-in sandbox drops the bounding set (PR_CAPBSET_DROP)
+# after binding; it can only remove capabilities.
+allow paxmax_t self:capability { chown net_bind_service setuid setgid setpcap };
+# The Go runtime may probe these; deny silently.
+dontaudit paxmax_t self:capability { dac_override dac_read_search sys_resource };
+
+# fork: required for clone() of Go runtime threads.
+# getsched: sched_getaffinity() for GOMAXPROCS.
+# setrlimit: Go raises RLIMIT_NOFILE soft->hard at startup.
+# signal_perms: SIGHUP (cert reload), SIGTERM, signal itself / its threads.
+allow paxmax_t self:process { fork getsched setrlimit signal_perms };
+allow paxmax_t self:fifo_file rw_fifo_file_perms;
+allow paxmax_t self:tcp_socket { accept listen create_stream_socket_perms };
+allow paxmax_t self:unix_dgram_socket create_socket_perms;
+allow paxmax_t self:unix_stream_socket create_stream_socket_perms;
+
+# --- Network ------------------------------------------------------------
+corenet_tcp_bind_generic_node(paxmax_t)
+allow paxmax_t paxmax_port_t:tcp_socket name_bind;
+# :80 redirect listener and :443 TLS listener
+corenet_tcp_bind_http_port(paxmax_t)
+# No corenet_tcp_connect_* rules: the server never connects out.
+
+# systemd socket activation: listeners are created by PID 1 (init_t) and
+# inherited; accepted connections carry the listener's label.
+init_use_fds(paxmax_t)
+allow paxmax_t init_t:tcp_socket { accept listen getattr getopt setopt read write ioctl shutdown };
+
+# Go reads /etc/hosts, /etc/nsswitch.conf, /etc/resolv.conf when resolving
+# --host names; harmless read-only access.
+sysnet_read_config(paxmax_t)
+
+# --- Config and TLS material -------------------------------------------
+files_search_etc(paxmax_t)
+list_dirs_pattern(paxmax_t, paxmax_conf_t, paxmax_conf_t)
+read_files_pattern(paxmax_t, paxmax_conf_t, paxmax_conf_t)
+read_lnk_files_pattern(paxmax_t, paxmax_conf_t, paxmax_conf_t)
+# /etc/pki, /etc/ssl and (on Fedora/RHEL) /etc/letsencrypt are cert_t.
+miscfiles_read_generic_certs(paxmax_t)
+# /etc/localtime for log timestamps; /etc/mime.types for Content-Type
+# (Go's mime package), /etc/passwd for --run-as USER lookups.
+miscfiles_read_localization(paxmax_t)
+files_read_etc_files(paxmax_t)
+
+# systemd credentials ($CREDENTIALS_DIRECTORY, /run/credentials/...) and the
+# DynamicUser /var/lib/private tmpfs overlay live on tmpfs/ramfs.
+fs_getattr_tmpfs(paxmax_t)
+fs_search_tmpfs(paxmax_t)
+# If LoadCredential= files are denied on your distro, the credential files are
+# probably labelled tmpfs_t; uncomment (broad) or audit2allow -R:
+#fs_read_tmpfs_files(paxmax_t)
+
+# --- State directory ----------------------------------------------------
+files_search_var_lib(paxmax_t)
+# With DynamicUser=yes /var/lib/paxmax is a symlink into /var/lib/private.
+files_read_var_lib_symlinks(paxmax_t)
+manage_dirs_pattern(paxmax_t, paxmax_var_lib_t, paxmax_var_lib_t)
+manage_files_pattern(paxmax_t, paxmax_var_lib_t, paxmax_var_lib_t)
+manage_lnk_files_pattern(paxmax_t, paxmax_var_lib_t, paxmax_var_lib_t)
+# Directory created by paxmax itself under /var/lib gets the right label.
+files_var_lib_filetrans(paxmax_t, paxmax_var_lib_t, dir)
+
+# ACME http-01 challenges served from server.acme_webroot (e.g.
+# /var/www/acme, httpd_sys_content_t) on the redirect listener.
+optional_policy(`
+	apache_read_sys_content(paxmax_t)
+')
+
+# --- Kernel / devices ---------------------------------------------------
+# /proc/self/*, /proc/meminfo etc. (Go runtime, cgroup-aware GOMAXPROCS)
+kernel_read_system_state(paxmax_t)
+# /proc/sys/net/core/somaxconn (listen backlog)
+kernel_read_net_sysctls(paxmax_t)
+# /sys/kernel/mm/transparent_hugepage/hpage_pmd_size, cgroup cpu.max
+dev_read_sysfs(paxmax_t)
+fs_search_cgroup_dirs(paxmax_t)
+fs_read_cgroup_files(paxmax_t)
+# Fallback if getrandom(2) is unavailable
+dev_read_urand(paxmax_t)
+dev_read_rand(paxmax_t)
+
+# --- Logging ------------------------------------------------------------
+logging_send_syslog_msg(paxmax_t)
+
+# --- Explicitly nothing else -------------------------------------------
+# No can_exec(), corecmd_exec_*(), or domtrans rules: paxmax never runs
+# other programs, so an RCE cannot spawn a shell.

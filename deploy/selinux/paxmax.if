@@ -1,0 +1,158 @@
+## <summary>Paxmax maze game server</summary>
+## <desc>
+##	<p>
+##	Interfaces that let other policy modules interact with the Paxmax
+##	game server domain (paxmax_t) and its files.
+##	</p>
+## </desc>
+
+########################################
+## <summary>
+##	Execute paxmax in the paxmax domain.
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed to transition.
+##	</summary>
+## </param>
+#
+interface(`paxmax_domtrans',`
+	gen_require(`
+		type paxmax_t, paxmax_exec_t;
+	')
+
+	corecmd_search_bin($1)
+	domtrans_pattern($1, paxmax_exec_t, paxmax_t)
+')
+
+########################################
+## <summary>
+##	Send signals (e.g. SIGHUP for certificate reload) to paxmax.
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed access.
+##	</summary>
+## </param>
+#
+interface(`paxmax_signal',`
+	gen_require(`
+		type paxmax_t;
+	')
+
+	allow $1 paxmax_t:process { signal sigkill sigstop signull };
+')
+
+########################################
+## <summary>
+##	Read paxmax configuration files.
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed access.
+##	</summary>
+## </param>
+#
+interface(`paxmax_read_config',`
+	gen_require(`
+		type paxmax_conf_t;
+	')
+
+	files_search_etc($1)
+	list_dirs_pattern($1, paxmax_conf_t, paxmax_conf_t)
+	read_files_pattern($1, paxmax_conf_t, paxmax_conf_t)
+')
+
+########################################
+## <summary>
+##	Create, read, write and delete paxmax configuration files,
+##	e.g. for a certificate renewal hook that installs new TLS files
+##	into /etc/paxmax/tls.
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed access.
+##	</summary>
+## </param>
+#
+interface(`paxmax_manage_config',`
+	gen_require(`
+		type paxmax_conf_t;
+	')
+
+	files_search_etc($1)
+	manage_dirs_pattern($1, paxmax_conf_t, paxmax_conf_t)
+	manage_files_pattern($1, paxmax_conf_t, paxmax_conf_t)
+')
+
+########################################
+## <summary>
+##	Read paxmax state files (scores).
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed access.
+##	</summary>
+## </param>
+#
+interface(`paxmax_read_lib_files',`
+	gen_require(`
+		type paxmax_var_lib_t;
+	')
+
+	files_search_var_lib($1)
+	list_dirs_pattern($1, paxmax_var_lib_t, paxmax_var_lib_t)
+	read_files_pattern($1, paxmax_var_lib_t, paxmax_var_lib_t)
+')
+
+########################################
+## <summary>
+##	Create, read, write and delete paxmax state files.
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed access.
+##	</summary>
+## </param>
+#
+interface(`paxmax_manage_lib_files',`
+	gen_require(`
+		type paxmax_var_lib_t;
+	')
+
+	files_search_var_lib($1)
+	manage_dirs_pattern($1, paxmax_var_lib_t, paxmax_var_lib_t)
+	manage_files_pattern($1, paxmax_var_lib_t, paxmax_var_lib_t)
+')
+
+########################################
+## <summary>
+##	All of the rules required to administrate
+##	a paxmax environment.
+## </summary>
+## <param name="domain">
+##	<summary>
+##	Domain allowed access.
+##	</summary>
+## </param>
+## <param name="role">
+##	<summary>
+##	Role allowed access.
+##	</summary>
+## </param>
+## <rolecap/>
+#
+interface(`paxmax_admin',`
+	gen_require(`
+		type paxmax_t, paxmax_conf_t, paxmax_var_lib_t;
+	')
+
+	allow $1 paxmax_t:process { ptrace signal_perms };
+	ps_process_pattern($1, paxmax_t)
+
+	files_search_etc($1)
+	admin_pattern($1, paxmax_conf_t)
+
+	files_search_var_lib($1)
+	admin_pattern($1, paxmax_var_lib_t)
+')
