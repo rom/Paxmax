@@ -16,6 +16,9 @@ level, and press **PLAY** (or Enter, or A on a gamepad).
 You can press a direction a little before you reach a junction: Pax
 remembers it and turns as soon as possible. Keys can be rebound under
 **Settings → Controls**. **How to Play** lists every item and enemy.
+The pause menu has quick music and sound-effect volume sliders. Tap an
+icon to switch that channel on or off. These are the same settings as
+**Settings → Audio**.
 
 On phones and tablets you can play in portrait or landscape. Swipe
 anywhere on the maze, or use the on-screen d-pad, which sits under the

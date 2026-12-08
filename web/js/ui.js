@@ -48,6 +48,7 @@ export class UI {
     if (id === 'scores') this.loadScores(this.scoreTab || this.app.settings.difficulty || 'all');
     if (id === 'help') this.buildHelp();
     if (id === 'settings') this.refreshSettings();
+    if (id === 'pause') this.refreshPauseAudio();
     if (id === 'menu') this.refreshMenu();
   }
 
@@ -262,6 +263,23 @@ export class UI {
         this.settingsChanged();
       });
     }
+    // Quick volume controls on the pause screen (same settings as the
+    // Audio tab).
+    for (const [vol, on, testSound] of [['musicVolume', 'musicOn', null], ['sfxVolume', 'sfxOn', 'chomp']]) {
+      const slider = $('#pause-' + vol);
+      slider.addEventListener('input', () => {
+        s[vol] = parseFloat(slider.value);
+        s[on] = s[vol] > 0; // dragging up turns the channel back on
+        if (this.app.audio.muted) this.app.audio.toggleMute(); // so the change is audible
+        this.settingsChanged();
+      });
+      if (testSound) slider.addEventListener('change', () => this.app.audio.play(testSound));
+      $('#pause-' + on).addEventListener('click', () => {
+        s[on] = !s[on];
+        if (s[on] && s[vol] === 0) s[vol] = 0.5;
+        this.settingsChanged();
+      });
+    }
     $('#keys-reset').addEventListener('click', () => {
       s.keys = JSON.parse(JSON.stringify(DEFAULT_KEYS));
       this.settingsChanged();
@@ -274,7 +292,21 @@ export class UI {
     this.refreshSettings();
   }
 
+  refreshPauseAudio() {
+    const s = this.app.settings;
+    for (const [vol, on, icon, offIcon] of [['musicVolume', 'musicOn', '🎵', '🎵'], ['sfxVolume', 'sfxOn', '🔊', '🔇']]) {
+      const enabled = s[on] && s[vol] > 0;
+      $('#pause-' + vol).value = s[vol];
+      $('#pause-' + vol + '-val').textContent = enabled ? Math.round(s[vol] * 100) + '%' : 'Off';
+      const b = $('#pause-' + on);
+      b.textContent = enabled ? icon : offIcon;
+      b.classList.toggle('off', !enabled);
+      b.setAttribute('aria-pressed', String(enabled));
+    }
+  }
+
   refreshSettings() {
+    this.refreshPauseAudio();
     const s = this.app.settings;
     for (const id of ['musicOn', 'sfxOn', 'screenShake', 'reduceFlashing', 'crt', 'showFps']) $('#set-' + id).checked = !!s[id];
     for (const id of ['musicVolume', 'sfxVolume', 'glow', 'particles', 'touchControls', 'uiTheme', 'mazeTheme', 'ghostPalette', 'playerColor'])
