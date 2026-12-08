@@ -1,0 +1,136 @@
+# /etc/systemd/system/paxmax-socket.service
+#
+# Paxmax, socket-activated variant. Started by paxmax.socket, which owns the
+# listening sockets on :443 and :80. Enable the *socket*, not this service:
+#
+#   systemctl enable --now paxmax.socket
+#
+# Why this is stronger than paxmax.service:
+#
+#  * Zero capabilities. PID 1 bound the privileged ports; we only accept() on
+#    inherited fds, so CapabilityBoundingSet= is empty and there is nothing
+#    to escalate with.
+#
+#  * PrivateNetwork=yes. The service gets a brand-new network namespace with
+#    only a loopback device: it cannot open outbound connections, reach the
+#    LAN, cloud metadata endpoints (169.254.169.254) or other local services,
+#    and cannot bind any new port reachable from outside. Yet it still serves
+#    clients, because a socket keeps the network namespace it was CREATED in
+#    -- the inherited listeners live in the host namespace. This is the
+#    classic "socket activation + PrivateNetwork" trick. It is possible here
+#    because paxmax never makes outbound requests (no ACME client, no DNS).
+#    Logging still works: stdout/stderr are journald stream sockets passed in
+#    by PID 1, and /run/systemd/journal/socket is a filesystem AF_UNIX socket.
+#
+#  * PrivateUsers=yes. Without a capability to keep, the service can live in
+#    its own user namespace where every other UID is unmapped ("nobody").
+#
+# TLS: socket on 443 means TLS must be on. The cert/key are passed as systemd
+# credentials (copied by PID 1 before dropping privileges, so the originals
+# stay 0600 root). The unit FAILS TO START if the files below are missing --
+# create them first with scripts/gen-selfsigned.sh or
+# scripts/letsencrypt.sh --deploy (both write /etc/paxmax/tls/{cert,key}.pem).
+# Renewal: credentials are a start-time snapshot, so renewed certs need a
+# restart (`systemctl restart paxmax-socket`); the sockets stay open in PID 1
+# meanwhile, so clients just see a short delay, not "connection refused".
+
+[Unit]
+Description=Paxmax maze game server (socket-activated)
+Documentation=https://github.com/rom/paxmax
+Requires=paxmax.socket
+After=paxmax.socket
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+# --host / --http-redirect-port are ignored when sockets are passed in
+# (LISTEN_FDS); listen addresses are configured in paxmax.socket. --port 443
+# is still given because it is the public HTTPS port the :80 listener
+# redirects to (https://host/... rather than https://host:8080/...); keep it
+# in sync with the first ListenStream= in paxmax.socket.
+# %d = $CREDENTIALS_DIRECTORY (expanded by systemd). Paxmax also expands
+# ${CREDENTIALS_DIRECTORY} itself, so the same paths may go in paxmax.yaml.
+ExecStart=/usr/local/bin/paxmax --config /etc/paxmax/paxmax.yaml --port 443 --tls --tls-cert %d/tls.crt --tls-key %d/tls.key
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=15s
+
+LoadCredential=tls.crt:/etc/paxmax/tls/cert.pem
+LoadCredential=tls.key:/etc/paxmax/tls/key.pem
+# Or directly from certbot:
+#LoadCredential=tls.crt:/etc/letsencrypt/live/example.com/fullchain.pem
+#LoadCredential=tls.key:/etc/letsencrypt/live/example.com/privkey.pem
+
+# --- identity / directories (see paxmax.service for commentary) ---
+DynamicUser=yes
+StateDirectory=paxmax
+StateDirectoryMode=0700
+ConfigurationDirectory=paxmax
+ConfigurationDirectoryMode=0755
+
+# --- privileges: none at all ---
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+PrivateUsers=yes
+
+# --- network: isolated namespace, inherited listeners only ---
+PrivateNetwork=yes
+# accept()ed sockets are AF_INET/AF_INET6; creating new ones is pointless in
+# an empty netns but keep the families Go needs to wrap inherited fds.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Belt and braces: the cgroup eBPF firewall applies to accepted connections
+# too, so do NOT set IPAddressDeny=any here unless you also allow clients.
+#IPAddressDeny=any
+#IPAddressAllow=192.168.0.0/16
+
+# --- filesystem ---
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+UMask=0077
+NoExecPaths=/
+ExecPaths=/usr/local/bin/paxmax
+ProtectProc=invisible
+ProcSubset=pid
+
+# --- kernel / system ---
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+KeyringMode=private
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RemoveIPC=yes
+PrivateIPC=yes
+
+# --- system calls ---
+SystemCallFilter=@system-service @sandbox
+SystemCallFilter=~@privileged @resources @mount @debug @module @raw-io @reboot @swap @clock @cpu-emulation @obsolete @keyring
+# ...but re-allow capset(2): after binding, paxmax's own sandbox drops every
+# capability (security.drop_caps, on by default) via capset. Without this it
+# would log "sandbox layer unavailable" -- or refuse to start with
+# security.strict_sandbox: true. capset can only ever lower privileges here
+# because of NoNewPrivileges= and the bounding set.
+SystemCallFilter=capset
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+
+# --- resources ---
+LimitNOFILE=65536
+LimitCORE=0
+MemoryMax=512M
+TasksMax=256
+#CPUQuota=200%
+
+# No [Install] section: this unit is only ever started by paxmax.socket.

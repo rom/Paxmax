@@ -1,0 +1,80 @@
+# docker compose file for Paxmax.
+#
+# Run from the repository root:
+#   docker compose -f deploy/docker/docker-compose.yml up -d --build
+#   docker compose -f deploy/docker/docker-compose.yml logs -f
+#
+# Hardening summary:
+#   read_only        root filesystem is immutable; only the /data volume is
+#                    writable (paxmax needs no /tmp, so no tmpfs is mounted)
+#   cap_drop ALL     no Linux capabilities at all (port 8080 is unprivileged)
+#   no-new-privileges  setuid binaries / file caps can never raise privileges
+#   user 65532       non-root (distroless "nonroot")
+#   pids/mem/cpu     bound resource usage
+# paxmax's own in-process sandbox (--sandbox, Landlock + seccomp) stacks on
+# top of Docker's default seccomp profile; if your Docker is too old to allow
+# the landlock_* syscalls, paxmax logs a warning and continues.
+
+name: paxmax
+
+services:
+  paxmax:
+    build:
+      context: ../..                      # repository root (go.mod)
+      dockerfile: deploy/docker/Dockerfile
+      args:
+        VERSION: ${PAXMAX_VERSION:-dev}
+    image: paxmax:${PAXMAX_VERSION:-dev}
+    restart: unless-stopped
+
+    # Extra flags are appended after the image's ENTRYPOINT
+    # (/paxmax --data-dir /data).
+    command:
+      - --port=8080
+      # Behind a reverse proxy on the same host (deploy/nginx/paxmax.conf):
+      # - --behind-proxy
+      # With a mounted config file (see volumes below):
+      # - --config=/etc/paxmax/paxmax.yaml
+      # Native TLS with mounted certs:
+      # - --tls
+      # - --tls-cert=/etc/paxmax/tls/cert.pem
+      # - --tls-key=/etc/paxmax/tls/key.pem
+
+    ports:
+      # host:container. Bind to 127.0.0.1 when a reverse proxy is in front:
+      # - "127.0.0.1:8080:8080"
+      - "8080:8080"
+
+    volumes:
+      - paxmax-data:/data                 # scores.json; created owned by 65532
+      # - ../../paxmax.example.yaml:/etc/paxmax/paxmax.yaml:ro
+      # - /etc/paxmax/tls:/etc/paxmax/tls:ro   # key must be readable by UID 65532
+
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Uncomment if you run with Docker's userns-remap or rootless Docker
+    # and want to be explicit; ipc/namespace sharing is off by default.
+    # ipc: private
+
+    pids_limit: 256
+    mem_limit: 512m
+    memswap_limit: 512m                   # = mem_limit -> no swap
+    cpus: 2.0
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+    stop_grace_period: 15s                # graceful shutdown of games on SIGTERM
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  paxmax-data:

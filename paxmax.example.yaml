@@ -1,0 +1,79 @@
+# Paxmax configuration file.
+#
+# Precedence (lowest to highest): built-in defaults, this file,
+# PAXMAX_* environment variables, command line flags. Every key is
+# optional; unknown keys are rejected so typos are caught.
+# Show the effective configuration with:  paxmax --config FILE --print-config
+# Validate it with:                        paxmax --config FILE --check-config
+
+server:
+  host: ""                  # listen address; "" = all interfaces      (--host)
+  port: 8080                # TCP port                                 (--port)
+  http_redirect_port: 0     # plain-HTTP port redirecting to HTTPS     (--http-redirect-port)
+  behind_proxy: false       # trust X-Forwarded-For from a reverse proxy (--behind-proxy)
+  web_dir: ""               # serve the client from disk (development) (--web-dir)
+  acme_webroot: ""          # serve ACME HTTP-01 challenges on the redirect port (--acme-webroot)
+  read_timeout: 15s
+  write_timeout: 30s
+  idle_timeout: 2m0s
+  shutdown_timeout: 10s
+  max_conns_per_ip: 64      # 0 = unlimited
+  access_log: false
+
+tls:
+  enabled: false            # (--tls)
+  cert_file: /etc/paxmax/tls/cert.pem   # $VARS are expanded, e.g. ${CREDENTIALS_DIRECTORY}/tls.crt
+  key_file: /etc/paxmax/tls/key.pem
+  min_version: "1.2"        # "1.2" or "1.3"
+  hsts: true                # Strict-Transport-Security header over HTTPS
+
+data:
+  dir: /var/lib/paxmax      # high scores (scores.json) and session key (--data-dir)
+
+game:
+  title: PAXMAX
+  default_difficulty: normal
+  allow_level_select: true  # players may start on any level they have reached
+  music: true               # default for new players (they can change it)
+  sound: true
+  extra_life_every: 20000   # points per bonus life, 0 = never
+  # Difficulty presets. Override only the fields you want; the rest come
+  # from the built-in preset of the same name. You may add new presets too.
+  difficulties:
+    normal:
+      lives: 3
+      max_health: 3          # hearts per life
+      player_speed: 1.0      # multipliers
+      enemy_speed: 0.85
+      frightened_seconds: 7  # how long power orbs last on level 1
+      score_multiplier: 1.0
+      item_frequency: 1.0    # how often bonus items appear
+      extra_monsters: 0      # added (or, if negative, removed) per level
+      aggression: 0.7        # 0..1, how precisely enemies hunt you
+      invuln_seconds: 2      # grace period after a hit
+    # hard:
+    #   lives: 4
+    # marathon:              # a custom preset
+    #   label: Marathon
+    #   order: 6
+    #   lives: 9
+    #   enemy_speed: 0.9
+
+scores:
+  enabled: true             # (--scores)
+  max_entries: 10           # entries kept per difficulty (--max-scores)
+  name_max_len: 12
+  submit_per_minute: 6      # per client IP (--submit-per-minute)
+  max_points_per_second: 2500   # plausibility limit for submitted scores
+
+security:
+  sandbox: true             # master switch for the in-process sandbox (--sandbox)
+  landlock: true            # filesystem + TCP bind/connect restrictions (--landlock)
+  seccomp: true             # system call filter (--seccomp)
+  drop_caps: true           # clear all capabilities after binding (--drop-caps)
+  strict_sandbox: false     # refuse to start if a layer is unavailable (--strict-sandbox)
+  run_as: ""                # user[:group] to switch to when started as root (--run-as)
+
+log:
+  level: info               # debug, info, warn, error
+  format: text              # text or json

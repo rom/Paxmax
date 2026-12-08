@@ -1,0 +1,11 @@
+{
+  "name": "PAXMAX",
+  "short_name": "PAXMAX",
+  "description": "A neon maze chase game with fruits, candy, cookies, ghosts and monsters.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#05040f",
+  "theme_color": "#05040f",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

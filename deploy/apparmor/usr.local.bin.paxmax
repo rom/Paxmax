@@ -1,0 +1,151 @@
+# AppArmor profile for the Paxmax maze game server.
+#
+# ---------------------------------------------------------------------------
+# README
+# ---------------------------------------------------------------------------
+# For Debian/Ubuntu/openSUSE (AppArmor). The SELinux equivalent is in
+# deploy/selinux/. The profile name follows the AppArmor convention of the
+# binary's path with "/" replaced by "." and attaches to
+# /usr/local/bin/paxmax (and /usr/bin/paxmax).
+#
+# Install / reload:
+#   sudo install -m 0644 deploy/apparmor/usr.local.bin.paxmax /etc/apparmor.d/
+#   sudo apparmor_parser -r -W /etc/apparmor.d/usr.local.bin.paxmax
+#   sudo aa-status | grep paxmax        # should list it in "enforce mode"
+#
+# Try it out first in complain mode (log, don't block):
+#   sudo aa-complain /etc/apparmor.d/usr.local.bin.paxmax
+#   journalctl -k | grep 'apparmor="ALLOWED".*paxmax'
+#   sudo aa-enforce  /etc/apparmor.d/usr.local.bin.paxmax
+#
+# Remove:
+#   sudo apparmor_parser -R /etc/apparmor.d/usr.local.bin.paxmax
+#   sudo rm /etc/apparmor.d/usr.local.bin.paxmax
+#
+# Local additions (e.g. a different data dir or cert location) go in
+# /etc/apparmor.d/local/usr.local.bin.paxmax, which is included below and
+# survives upgrades of this file. Example:
+#   /srv/paxmax/ rw,
+#   /srv/paxmax/** rwk,
+#
+# This profile composes with the systemd sandbox (paxmax.service) and the
+# server's own --sandbox (Landlock + seccomp); each layer is independent.
+# ---------------------------------------------------------------------------
+
+# Requires AppArmor >= 3.0 (Debian 12+, Ubuntu 22.04+). For AppArmor 2.x
+# delete the abi line and the "if exists" in the final include.
+abi <abi/3.0>,
+
+include <tunables/global>
+
+profile paxmax /{usr/,usr/local/}bin/paxmax flags=(enforce) {
+  include <abstractions/base>
+
+  # --- capabilities -------------------------------------------------------
+  # Bind ports < 1024 (when started as root or with ambient caps).
+  capability net_bind_service,
+  # --run-as USER: chown the data dir to USER, then setgroups/setgid/setuid
+  # after binding.
+  capability chown,
+  capability setuid,
+  capability setgid,
+  # The built-in sandbox drops the capability bounding set after binding
+  # (PR_CAPBSET_DROP needs CAP_SETPCAP; it only ever removes capabilities).
+  capability setpcap,
+  # Go probes these (raising RLIMIT_NOFILE, stat of root-owned files);
+  # silence them instead of granting.
+  deny capability dac_override,
+  deny capability dac_read_search,
+  deny capability sys_resource,
+
+  # --- network --------------------------------------------------------------
+  network inet stream,
+  network inet6 stream,
+  # Go's net package may open a dgram socket to probe IPv6 support.
+  network inet dgram,
+  network inet6 dgram,
+  # journald / syslog
+  network unix stream,
+  network unix dgram,
+  /run/systemd/journal/socket w,
+  /run/systemd/journal/stdout w,
+  /dev/log w,
+  # No raw/packet/netlink sockets.
+  deny network raw,
+  deny network packet,
+  deny network netlink,
+
+  # --- signals ---------------------------------------------------------------
+  # SIGHUP from systemd/kill (TLS reload), SIGTERM/SIGINT for shutdown.
+  signal (receive) set=(hup, term, int, kill, quit),
+  # Go runtime signals its own threads (SIGURG preemption).
+  signal (send, receive) peer=paxmax,
+
+  # --- the binary itself -----------------------------------------------------
+  # mr = map + read; no "ix"/"px"/"ux" rules anywhere: paxmax cannot execute
+  # any other program.
+  /{usr/,usr/local/}bin/paxmax mr,
+
+  # --- config + TLS ---------------------------------------------------------
+  /etc/paxmax/ r,
+  /etc/paxmax/** r,
+  # Certificates from Let's Encrypt or the system store.
+  /etc/letsencrypt/live/*/{cert,chain,fullchain,privkey}.pem r,
+  /etc/letsencrypt/archive/*/*.pem r,
+  /etc/letsencrypt/live/ r,
+  /etc/letsencrypt/live/*/ r,
+  /etc/ssl/certs/** r,
+  # systemd credentials (LoadCredential=), $CREDENTIALS_DIRECTORY
+  /run/credentials/paxmax*.service/ r,
+  /run/credentials/paxmax*.service/* r,
+
+  # Read-only bits of /etc the Go standard library touches.
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  /etc/mime.types r,
+  /etc/hosts r,
+  /etc/nsswitch.conf r,
+  /etc/resolv.conf r,
+  /etc/host.conf r,
+  # --run-as USER lookups (pure Go os/user parses these directly)
+  /etc/passwd r,
+  /etc/group r,
+
+  # --- state directory -------------------------------------------------------
+  # Plain layout and the systemd DynamicUser=yes layout.
+  /var/lib/paxmax/ rw,
+  /var/lib/paxmax/** rwk,
+  /var/lib/private/paxmax/ rw,
+  /var/lib/private/paxmax/** rwk,
+  # Docker/compose image layout (--data-dir /data)
+  /data/ rw,
+  /data/** rwk,
+
+  # ACME http-01 challenge files (server.acme_webroot in paxmax.yaml).
+  # Adjust if you use a different directory.
+  /var/www/acme/ r,
+  /var/www/acme/** r,
+
+  # --- runtime introspection (Go runtime, minimal) ---------------------------
+  @{PROC}/sys/net/core/somaxconn r,
+  @{PROC}/sys/kernel/hostname r,
+  owner @{PROC}/@{pid}/cgroup r,
+  owner @{PROC}/@{pid}/mountinfo r,
+  owner @{PROC}/@{pid}/stat r,
+  owner @{PROC}/@{pid}/status r,
+  owner @{PROC}/@{pid}/maps r,
+  owner @{PROC}/@{pid}/task/@{tid}/stat r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  /sys/devices/system/cpu/online r,
+  /sys/fs/cgroup/** r,
+  /dev/urandom r,
+  /dev/random r,
+
+  # Nothing else in /proc, /sys, /home, /root.
+  deny @{PROC}/sys/** w,
+  deny /sys/** w,
+  deny @{HOME}/** rwklx,
+  deny /root/** rwklx,
+
+  include if exists <local/usr.local.bin.paxmax>
+}
