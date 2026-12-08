@@ -3,6 +3,10 @@
 A neon maze-chase game for the browser, served by a small, heavily
 hardened Go server.
 
+<p align="center">
+  <img src="docs/screenshots/menu.webp" alt="PAXMAX title screen with the difficulty picker" width="820">
+</p>
+
 Guide **Pax** through procedurally generated mazes, eat every dot, and
 feast on 27 kinds of fruit, candy and cookies. Some give points, others
 heal you, grant extra lives, or give powers such as speed, magnets,
@@ -16,6 +20,17 @@ kinds of monsters along the way.
 * Rebindable keys, gamepad and touch controls, colour themes and graphics options
 * Single static binary with the client embedded; everything is configurable from the command line, a YAML file or environment variables
 * Linux hardening: Landlock, seccomp-bpf, capability dropping, `no_new_privs`, a hardened systemd unit, SELinux and AppArmor policies
+
+## Screenshots
+
+| | |
+| :---: | :---: |
+| ![Level 1, Neon Garden](docs/screenshots/level-neon.webp) | ![Level 2, Candy Caverns, with the ghosts frightened by a power orb](docs/screenshots/level-candy.webp) |
+| Level 1: Neon Garden | Level 2: Candy Caverns, after a power orb |
+| ![Level 6, Cyber Grid, with a golem](docs/screenshots/level-cyber.webp) | ![Level 4, Lava Depths, with fruit, candy and active power-ups](docs/screenshots/powerups.webp) |
+| Level 6: Cyber Grid | Level 4: Lava Depths, with treats and active power-ups |
+| ![Top 10 high-score table](docs/screenshots/highscores.webp) | ![Theme settings](docs/screenshots/settings.webp) |
+| Top 10 per difficulty | Settings: themes, colours, keys, audio, graphics |
 
 ## Quick start
 
