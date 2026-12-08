@@ -45,13 +45,51 @@ export class Renderer {
     return game.level.themeData;
   }
 
+  /**
+   * Fits the maze plus the HUD bars into the canvas, leaving out
+   * this.insets (CSS pixels: safe areas and on-screen touch controls).
+   * ts is the maze tile size; hu is the HUD unit, which never drops below
+   * a readable size on small phones even when the tiles do.
+   */
   layout(maze) {
-    const hudTop = 2.3, hudBottom = 1.5;
-    const ts = Math.floor(Math.min(this.W / (maze.w + 0.6), this.H / (maze.h + hudTop + hudBottom)));
+    const d = this.dpr;
+    const ins = this.insets || { top: 0, right: 0, bottom: 0, left: 0 };
+    const x0 = ins.left * d, y0 = ins.top * d;
+    const aw = Math.max(50, this.W - (ins.left + ins.right) * d);
+    const ah = Math.max(50, this.H - (ins.top + ins.bottom) * d);
+    const hudTop = 2.3, hudBottom = 1.5, minHu = 17 * d;
+    let ts = Math.min(aw / (maze.w + 0.6), ah / (maze.h + hudTop + hudBottom));
+    if (ts < minHu) ts = Math.min(aw / (maze.w + 0.6), (ah - (hudTop + hudBottom) * minHu) / maze.h);
+    ts = Math.max(4, Math.floor(ts));
+    const hu = Math.max(ts, minHu);
     const mw = maze.w * ts, mh = maze.h * ts;
-    const ox = Math.round((this.W - mw) / 2);
-    const oy = Math.round(hudTop * ts + (this.H - (maze.h + hudTop + hudBottom) * ts) / 2);
-    return { ts, ox, oy, mw, mh };
+    const used = mh + (hudTop + hudBottom) * hu;
+    const ox = Math.round(x0 + (aw - mw) / 2);
+    const oy = Math.round(y0 + hudTop * hu + Math.max(0, ah - used) / 2);
+    // HUD span: the maze width, widened (within the free area) so the
+    // score, level name and high score do not collide on narrow mazes.
+    const hw = Math.min(aw, Math.max(mw, 21 * hu));
+    const hx0 = Math.round(x0 + (aw - hw) / 2), hx1 = hx0 + Math.round(hw);
+    const top = { side: false, ts, hu, ox, oy, mw, mh, hx0, hx1 };
+
+    // Wide screens (landscape phones and tablets): move the HUD into
+    // columns beside the maze so the maze gets the full height. The
+    // columns may overlap the reserved touch-control strips, whose
+    // controls sit at the bottom.
+    const sl = (this.safe?.left || 0) * d, sr = (this.safe?.right || 0) * d;
+    const ts2 = Math.max(4, Math.floor(Math.min(aw / (maze.w + 0.6), ah / (maze.h + 0.8))));
+    const mw2 = maze.w * ts2, mh2 = maze.h * ts2;
+    const ox2 = Math.round(x0 + (aw - mw2) / 2);
+    const col = Math.min(ox2 - sl, this.W - sr - (ox2 + mw2));
+    const hu2 = Math.max(minHu, Math.min(ts2 * 1.25, col / 7.5, 34 * d));
+    if (ts2 > ts * 1.08 && col >= 6.5 * hu2) {
+      const oy2 = Math.round(y0 + (ah - mh2) / 2);
+      return {
+        side: true, ts: ts2, hu: hu2, ox: ox2, oy: oy2, mw: mw2, mh: mh2,
+        colW: col - hu2, cl: Math.round(ox2 - col / 2), cr: Math.round(ox2 + mw2 + col / 2),
+      };
+    }
+    return top;
   }
 
   // ------------------------------------------------------------ maze layer
@@ -658,7 +696,7 @@ export class Renderer {
 
   drawHud(game, t, L, theme) {
     const { ctx } = this;
-    const ts = L.ts;
+    const ts = L.hu;
     const top = L.oy - ts * 2.2;
     ctx.save();
     ctx.textBaseline = 'top';
@@ -677,43 +715,84 @@ export class Renderer {
       ctx.fillText(txt, x, y);
       ctx.shadowBlur = 0;
     };
-    label('SCORE', L.ox, top, 'left');
-    value(fmt(game.displayScore), L.ox, top + ts * 0.6, 'left');
-    label('HIGH SCORE', L.ox + L.mw, top, 'right');
-    value(fmt(Math.max(this.highScore, game.score)), L.ox + L.mw, top + ts * 0.6, 'right', '#ffe9b0');
-    label(`LEVEL ${game.levelNumber}`, L.ox + L.mw / 2, top, 'center');
-    ctx.textAlign = 'center';
-    ctx.font = `800 ${Math.round(ts * 0.7)}px ${FONT}`;
-    ctx.fillStyle = theme.wallHi;
-    ctx.fillText(game.level.name.toUpperCase(), L.ox + L.mw / 2, top + ts * 0.7);
-    ctx.font = `600 ${Math.round(ts * 0.45)}px ${FONT}`;
-    ctx.fillStyle = rgba('#ffffff', 0.55);
-    ctx.fillText(game.diff.label, L.ox + L.mw / 2, top + ts * 1.45);
+    const score = fmt(game.displayScore);
+    const high = fmt(Math.max(this.highScore, game.score));
+    const levelBlock = (cx, y) => {
+      label(`LEVEL ${game.levelNumber}`, cx, y, 'center');
+      ctx.textAlign = 'center';
+      ctx.font = `800 ${Math.round(ts * 0.7)}px ${FONT}`;
+      ctx.fillStyle = theme.wallHi;
+      ctx.fillText(game.level.name.toUpperCase(), cx, y + ts * 0.7);
+      ctx.font = `600 ${Math.round(ts * 0.45)}px ${FONT}`;
+      ctx.fillStyle = rgba('#ffffff', 0.55);
+      ctx.fillText(game.diff.label, cx, y + ts * 1.45);
+    };
+    // lives as rows of little Paxes; x0 is the centre of the first icon
+    const lives = (x0, y, perRow, centered) => {
+      const n = Math.min(game.lives, perRow * 2);
+      for (let i = 0; i < n; i++) {
+        const row = Math.floor(i / perRow), inRow = Math.min(perRow, n - row * perRow);
+        const start = centered ? x0 - ((inRow - 1) * ts * 1.15) / 2 : x0;
+        ctx.save();
+        ctx.translate(start + (i % perRow) * ts * 1.15, y + row * ts * 1.05);
+        ctx.scale(ts * 0.75, ts * 0.75);
+        drawPlayer(ctx, { angle: 0, mouth: 0.5, color: this.settings.playerColor, glow: false });
+        ctx.restore();
+      }
+      if (game.lives > n) {
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.font = `800 ${Math.round(ts * 0.6)}px ${FONT}`;
+        ctx.fillStyle = '#fff';
+        const cols = Math.min(n, perRow);
+        const right = centered ? x0 + ((cols - 1) * ts * 1.15) / 2 : x0 + (cols - 1) * ts * 1.15;
+        ctx.fillText('+' + (game.lives - n), right + ts * 0.7, y);
+        ctx.textBaseline = 'top';
+      }
+    };
+    // hearts; x is the centre of the first (right-most when !centered) heart
+    const hearts = (x, y, centered) => {
+      const n = game.maxHealth;
+      const start = centered ? x + ((n - 1) * ts * 1.05) / 2 : x;
+      for (let i = 0; i < n; i++) {
+        const full = i < game.health;
+        const beat = full && game.health === 1 ? 1 + 0.12 * Math.sin(t * 10) : 1;
+        this.heart(start - i * ts * 1.05, y, ts * 0.42 * beat, full);
+      }
+    };
 
-    // bottom bar: lives, effects, health
-    const by = L.oy + L.mh + ts * 0.75;
-    for (let i = 0; i < Math.min(game.lives, 8); i++) {
-      ctx.save();
-      ctx.translate(L.ox + ts * (0.55 + i * 1.15), by);
-      ctx.scale(ts * 0.75, ts * 0.75);
-      drawPlayer(ctx, { angle: 0, mouth: 0.5, color: this.settings.playerColor, glow: false });
-      ctx.restore();
-    }
-    if (game.lives > 8) {
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.font = `800 ${Math.round(ts * 0.6)}px ${FONT}`;
-      ctx.fillStyle = '#fff';
-      ctx.fillText('+' + (game.lives - 8), L.ox + ts * 9.3, by);
-    }
-    for (let i = 0; i < game.maxHealth; i++) {
-      const full = i < game.health;
-      const x = L.ox + L.mw - ts * (0.55 + i * 1.05);
-      const beat = full && game.health === 1 ? 1 + 0.12 * Math.sin(t * 10) : 1;
-      this.heart(x, by, ts * 0.42 * beat, full);
+    let effY, effX;
+    if (L.side) {
+      const per = Math.max(3, Math.floor(L.colW / (ts * 1.15)));
+      let y = L.oy;
+      levelBlock(L.cl, y);
+      y += ts * 2.6;
+      label('SCORE', L.cl, y, 'center');
+      value(score, L.cl, y + ts * 0.6, 'center');
+      lives(L.cl, y + ts * 2.35, per, true);
+      y = L.oy;
+      label('HIGH SCORE', L.cr, y, 'center');
+      value(high, L.cr, y + ts * 0.6, 'center', '#ffe9b0');
+      hearts(L.cr, y + ts * 2.35, true);
+      effX = L.cr;
+      effY = y + ts * 3.75;
+    } else {
+      const top = L.oy - ts * 2.2;
+      label('SCORE', L.hx0, top, 'left');
+      value(score, L.hx0, top + ts * 0.6, 'left');
+      label('HIGH SCORE', L.hx1, top, 'right');
+      value(high, L.hx1, top + ts * 0.6, 'right', '#ffe9b0');
+      levelBlock((L.hx0 + L.hx1) / 2, top);
+      // bottom bar: lives, effects, health
+      const by = L.oy + L.mh + ts * 0.75;
+      lives(L.hx0 + ts * 0.55, by, 8, false);
+      hearts(L.hx1 - ts * 0.55, by, false);
+      effX = (L.hx0 + L.hx1) / 2;
+      effY = by;
     }
     const effects = game.activeEffects();
-    const ex0 = L.ox + L.mw / 2 - ((effects.length - 1) * ts * 1.3) / 2;
+    const ex0 = effX - ((effects.length - 1) * ts * 1.3) / 2;
+    const by = effY;
     effects.forEach((ef, i) => {
       const x = ex0 + i * ts * 1.3;
       const info = EFFECT_INFO[ef.key] || { color: '#5ef1ff', icon: 'gumdrop' };
@@ -765,7 +844,8 @@ export class Renderer {
 
   banner(cx, cy, lines, theme, t, appear = 1) {
     const { ctx } = this;
-    const ts = this.L.ts;
+    // readable on phones, but never wider than the maze
+    const ts = Math.min(Math.max(this.L.ts, 15 * this.dpr), this.L.mw / 11);
     ctx.save();
     ctx.translate(cx, cy);
     const s = ease.outBack(clamp(appear, 0, 1));
@@ -860,9 +940,19 @@ export class Renderer {
     this.fps += (1 / Math.max(dt, 1e-3) - this.fps) * 0.05;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.drawBackground(THEMES.neon, t);
-    const ts = Math.max(24, Math.min(W, H) / 14);
+    // The parade runs in the free strip under the menu; when there is no
+    // room (short screens, long pages) it fades into the background.
+    const free = H - (this.titleClear || 0) * this.dpr;
+    let ts = Math.max(24, Math.min(W, H) / 14);
+    let alpha = 1;
+    if (free < ts * 2.4) {
+      ts = Math.max(free / 2.4, 18 * this.dpr);
+      if (free < ts * 2.4) alpha = 0.16;
+    }
     setGlowScale(this.settings.glow === 'off' ? 0 : ts);
-    const y = H - ts * 1.6;
+    const y = H - ts * 1.25;
+    ctx.save();
+    ctx.globalAlpha = alpha;
     const cycle = 14;
     const k = (t % cycle) / cycle;
     const chase = k < 0.5;
@@ -893,6 +983,7 @@ export class Renderer {
     ctx.translate(playerX, y);
     ctx.scale(ts, ts);
     drawPlayer(ctx, { angle: chase ? 0 : Math.PI, mouth: (Math.sin(t * 14) + 1) / 2, t, color: this.settings.playerColor, glow: this.settings.glow !== 'off' });
+    ctx.restore();
     ctx.restore();
     this.drawPost(t);
   }
