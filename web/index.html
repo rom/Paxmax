@@ -127,6 +127,18 @@
       <h2 class="title">PAUSED</h2>
       <div class="panel">
         <button class="btn primary" id="btn-resume">▶ Resume</button>
+        <div class="pause-audio" role="group" aria-label="Volume">
+          <div class="vol">
+            <button class="vol-toggle" id="pause-musicOn" aria-label="Music on or off" title="Music on/off">🎵</button>
+            <input type="range" id="pause-musicVolume" min="0" max="1" step="0.05" aria-label="Music volume">
+            <output id="pause-musicVolume-val" for="pause-musicVolume">60%</output>
+          </div>
+          <div class="vol">
+            <button class="vol-toggle" id="pause-sfxOn" aria-label="Sound effects on or off" title="Sound effects on/off">🔊</button>
+            <input type="range" id="pause-sfxVolume" min="0" max="1" step="0.05" aria-label="Sound effects volume">
+            <output id="pause-sfxVolume-val" for="pause-sfxVolume">80%</output>
+          </div>
+        </div>
         <button class="btn" id="btn-pause-settings">⚙ Settings</button>
         <button class="btn" id="btn-pause-help">❓ How to Play</button>
         <button class="btn danger" id="btn-quit">✖ Quit to menu</button>
