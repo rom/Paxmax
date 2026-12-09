@@ -33,6 +33,7 @@ data:
 game:
   title: PAXMAX
   default_difficulty: normal
+  default_maze_size: large  # small | medium | large: preselected for new players (--default-maze-size)
   allow_level_select: true  # players may start on any level they have reached
   music: true               # default for new players (they can change it)
   sound: true

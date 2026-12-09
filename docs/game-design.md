@@ -13,8 +13,9 @@
   restart with full health. The number of hearts and lives depends on
   the difficulty.
 * Extra life every 20,000 points (configurable), or from a Golden Cookie.
-* Level-clear bonus: 500 points per remaining heart, plus a time bonus
-  for finishing in under 150 seconds.
+* Level-clear bonus: 500 points per remaining heart, plus 20 points for
+  every second under the par time (150 s on a large maze, 100 s on
+  medium, 60 s on small).
 
 ## Mazes
 
@@ -34,7 +35,31 @@ you play it, but no maze was drawn by hand (`web/js/maze.js`):
 
 Each level sets the cell grid size (`cw` × `ch`), loop density, number of
 centre crossings and number of tunnels. `tools/mazecheck.mjs` checks that
-every maze is fully connected with no dead ends.
+every maze, at every size, is fully connected with no dead ends, and that
+Pax's start and the ghost-house exit are open.
+
+### Maze sizes
+
+The player picks a maze size in the menu. The server's
+`game.default_maze_size` sets which size new players start with. The
+level definitions are written for **Large**, and the smaller sizes
+shrink them (`MAZE_SIZES` in `web/js/levels.js`):
+
+| | Small | Medium | Large |
+| --- | --- | --- | --- |
+| Cell grid | 4 × (`ch` − 6) | max(5, `cw` − 2) × (`ch` − 4) | `cw` × `ch` |
+| Tiles (levels 1–12) | 17 × 17–21 | 21–25 × 21–25 | 25–33 × 29–33 |
+| Dots per level | about 130–170 | about 220–320 | about 370–560 |
+| Enemies at most | 4 | 6 | all (up to 9) |
+| Tunnels / crossings at most | 1 / 1 | 2 / 2 | as designed |
+| Time-bonus par | 60 s | 100 s | 150 s |
+
+On harder difficulties the enemy cap rises by half of the extra
+monsters. When the roster has to shrink, at least two ghosts are kept,
+along with the level's newest monsters. Smaller mazes also get a few
+more loops, so they feel open rather than cramped. The time-bonus par
+shrinks with the maze, so a quick small level does not earn an outsized
+bonus. High-score entries record the size they were played on.
 
 ## Levels
 

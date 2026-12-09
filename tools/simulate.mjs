@@ -1,6 +1,7 @@
 // Headless playthrough: an immortal bot clears levels on every difficulty
 // while random power-ups fire, checking for NaN positions, stuck enemies
-// and levels that cannot be finished. Run: node tools/simulate.mjs [levels]
+// and levels that cannot be finished.
+// Run: node tools/simulate.mjs [levels] [maze size: small|medium|large, default large]
 import { Game } from '../web/js/game.js';
 import { Particles } from '../web/js/particles.js';
 import { DIR_LIST } from '../web/js/util.js';
@@ -10,6 +11,7 @@ import { ITEMS } from '../web/js/items.js';
 const audio = { play(){}, duck(){}, music: { play(){}, stop(){}, setRate(){} } };
 let problems = 0;
 const LEVELS = Number(process.argv[2] || 13);
+const SIZE = process.argv[3] || 'large';
 let frozenAt = -99;
 for (const diffKey of OFFLINE_CONFIG.difficultyOrder) {
   const cfg = structuredClone(OFFLINE_CONFIG);
@@ -33,7 +35,7 @@ for (const diffKey of OFFLINE_CONFIG.difficultyOrder) {
       if (!m.walkable(nx, ny)) continue; const v = dist[ny*m.w+nx]; if (v >= 0 && v < bv) { bv = v; best = d; } }
     return best || p.dir; } };
   g.input = bot;
-  g.start(diffKey, 1);
+  g.start(diffKey, 1, SIZE);
   let t = 0, lastLevel = 1, levelStart = 0;
   const stuck = new Map();
   const dt = 1/60;
@@ -70,7 +72,7 @@ for (const diffKey of OFFLINE_CONFIG.difficultyOrder) {
     }
     if (g.state === 'gameover') { console.log('unexpected game over'); problems++; break; }
   }
-  console.log(diffKey, 'reached level', g.levelNumber, 'score', g.score, 'sim time', Math.round(t), 's');
+  console.log(SIZE, diffKey, 'reached level', g.levelNumber, 'score', g.score, 'sim time', Math.round(t), 's');
 }
 console.log('problems', problems);
 process.exit(problems ? 1 : 0);

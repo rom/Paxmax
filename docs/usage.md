@@ -3,8 +3,15 @@
 ## Playing
 
 Open the server's URL in any modern browser (Chrome, Edge, Firefox or
-Safari, desktop or mobile). Pick a difficulty, optionally a starting
-level, and press **PLAY** (or Enter, or A on a gamepad).
+Safari, desktop or mobile). Pick a difficulty, a maze size, optionally a
+starting level, and press **PLAY** (or Enter, or A on a gamepad).
+
+The **maze size** sets how big each level's maze is. **Large** is the
+full-size maze. **Medium** has about half as many dots and **Small**
+about a third, with fewer enemies, so a level takes a minute or less to
+clear. Your choice is remembered in the browser. High-score entries show
+the size they were played on as **S**, **M** or **L** after the level
+number.
 
 | Action | Default keys | Gamepad | Touch |
 | --- | --- | --- | --- |
@@ -89,6 +96,7 @@ paxmax --config /etc/paxmax/paxmax.yaml --print-config
 | `--data-dir` | `data.dir` | `./data` | Scores and session key |
 | `--title` | `game.title` | `PAXMAX` | Title shown in the game |
 | `--default-difficulty` | `game.default_difficulty` | `normal` | Preselected difficulty |
+| `--default-maze-size` | `game.default_maze_size` | `large` | Maze size preselected for new players: `small`, `medium` or `large` |
 | `--level-select` | `game.allow_level_select` | `true` | Allow starting on any level already reached |
 | `--music` | `game.music` | `true` | Music on by default for new players |
 | `--sound` | `game.sound` | `true` | Sound effects on by default |
@@ -181,5 +189,5 @@ cannot be submitted.
 | `GET /api/config` | Public game configuration |
 | `GET /api/scores?difficulty=normal` | Top scores (`all` merges every difficulty) |
 | `POST /api/session` | `{"token": "..."}`, a signed token for a new game |
-| `POST /api/scores` | `{"token","name","score","level","difficulty"}` → `{"rank": N}` (0 = did not place) |
+| `POST /api/scores` | `{"token","name","score","level","difficulty","size"}` → `{"rank": N}` (0 = did not place; `size` is optional and defaults to `large`) |
 | `GET /healthz` | `ok` |

@@ -86,6 +86,7 @@ var settings = []setting{
 	{name: "data-dir", usage: "directory for scores and keys", apply: str(func(c *Config) *string { return &c.Data.Dir })},
 	{name: "title", usage: "game title shown in the browser", apply: str(func(c *Config) *string { return &c.Game.Title })},
 	{name: "default-difficulty", usage: "difficulty preselected in the menu", apply: str(func(c *Config) *string { return &c.Game.DefaultDifficulty })},
+	{name: "default-maze-size", usage: "maze size preselected for new players: small, medium or large", apply: str(func(c *Config) *string { return &c.Game.DefaultMazeSize })},
 	{name: "level-select", bool: true, usage: "allow players to start on any level they have reached", apply: boolean(func(c *Config) *bool { return &c.Game.AllowLevelSelect })},
 	{name: "music", bool: true, usage: "enable background music by default", apply: boolean(func(c *Config) *bool { return &c.Game.Music })},
 	{name: "sound", bool: true, usage: "enable sound effects by default", apply: boolean(func(c *Config) *bool { return &c.Game.Sound })},

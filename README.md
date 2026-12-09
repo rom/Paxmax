@@ -15,6 +15,7 @@ kinds of monsters along the way.
 
 * 12 hand-tuned themed levels, then endless mode
 * 6 difficulty levels: Super Easy, Easy, Normal, Hard, Super Hard, Insane
+* 3 maze sizes: Small and Medium give quicker levels with fewer enemies, Large is the full-size maze
 * Synthesized background music for every level, plus sound effects (no audio files)
 * Top 10 high-score table per difficulty, checked against signed game sessions
 * Responsive: plays on phones and tablets in portrait or landscape, as well as on desktops
