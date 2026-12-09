@@ -24,6 +24,7 @@ export const api = {
 export const OFFLINE_CONFIG = {
   title: 'PAXMAX',
   defaultDifficulty: 'normal',
+  defaultMazeSize: 'large',
   allowLevelSelect: true,
   music: true,
   sound: true,

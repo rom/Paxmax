@@ -24,7 +24,8 @@ type Entry struct {
 	Score      int64     `json:"score"`
 	Level      int       `json:"level"`
 	Difficulty string    `json:"difficulty"`
-	Duration   int       `json:"duration"` // seconds played
+	Size       string    `json:"size,omitempty"` // maze size; empty in old entries means large
+	Duration   int       `json:"duration"`       // seconds played
 	Date       time.Time `json:"date"`
 }
 

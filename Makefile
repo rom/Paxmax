@@ -36,7 +36,9 @@ js-check:
 
 # Headless bot playthrough of N levels on every difficulty.
 simulate:
-	node tools/simulate.mjs 4
+	node tools/simulate.mjs 4 large
+	node tools/simulate.mjs 6 medium
+	node tools/simulate.mjs 8 small
 
 check: vet test js-check
 

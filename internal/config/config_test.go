@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -94,5 +95,14 @@ func TestValidateErrors(t *testing.T) {
 	c.Server.HTTPRedirectPort = 80
 	if err := c.Validate(); err == nil {
 		t.Fatal("expected errors")
+	}
+	c = Default()
+	c.Game.DefaultMazeSize = "huge"
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "default_maze_size") {
+		t.Fatalf("bad maze size not rejected: %v", err)
+	}
+	c.Game.DefaultMazeSize = "small"
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
 	}
 }

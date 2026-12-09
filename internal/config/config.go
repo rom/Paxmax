@@ -59,10 +59,24 @@ type DataConfig struct {
 	Dir string `yaml:"dir"`
 }
 
+// MazeSizes are the maze size presets the client knows (web/js/levels.js).
+var MazeSizes = []string{"small", "medium", "large"}
+
+// ValidMazeSize reports whether s names a maze size preset.
+func ValidMazeSize(s string) bool {
+	for _, m := range MazeSizes {
+		if s == m {
+			return true
+		}
+	}
+	return false
+}
+
 // GameConfig is served to the browser and shapes gameplay.
 type GameConfig struct {
 	Title             string                 `yaml:"title" json:"title"`
 	DefaultDifficulty string                 `yaml:"default_difficulty" json:"defaultDifficulty"`
+	DefaultMazeSize   string                 `yaml:"default_maze_size" json:"defaultMazeSize"`
 	AllowLevelSelect  bool                   `yaml:"allow_level_select" json:"allowLevelSelect"`
 	Music             bool                   `yaml:"music" json:"music"`
 	Sound             bool                   `yaml:"sound" json:"sound"`
@@ -159,6 +173,7 @@ func Default() *Config {
 		Game: GameConfig{
 			Title:             "PAXMAX",
 			DefaultDifficulty: "normal",
+			DefaultMazeSize:   "large",
 			AllowLevelSelect:  true,
 			Music:             true,
 			Sound:             true,
@@ -278,6 +293,9 @@ func (c *Config) Validate() error {
 	if _, ok := c.Game.Difficulties[c.Game.DefaultDifficulty]; !ok {
 		bad("game.default_difficulty %q is not a defined difficulty (have %s)",
 			c.Game.DefaultDifficulty, strings.Join(c.DifficultyKeys(), ", "))
+	}
+	if !ValidMazeSize(c.Game.DefaultMazeSize) {
+		bad("game.default_maze_size %q must be one of %s", c.Game.DefaultMazeSize, strings.Join(MazeSizes, ", "))
 	}
 	for name, d := range c.Game.Difficulties {
 		if !validKey(name) {

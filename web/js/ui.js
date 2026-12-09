@@ -1,12 +1,18 @@
 // DOM user interface: menus, settings, help, high scores and game over.
 
 import { ACTIONS, DEFAULT_KEYS, UI_THEMES, applyUiTheme, keyLabel, saveSettings } from './settings.js';
-import { THEMES, getLevel, LEVEL_COUNT } from './levels.js';
+import { THEMES, getLevel, LEVEL_COUNT, MAZE_SIZES, MAZE_SIZE_ORDER } from './levels.js';
 import { ITEMS } from './items.js';
 import { DRAWERS, GHOST_PALETTES, drawPlayer, setGlowScale } from './sprites.js';
 import { ENEMY_INFO } from './entities.js';
 import { api } from './api.js';
 import { esc, fmt } from './util.js';
+
+/** Small S/M/L badge for a score entry's maze size (old entries: large). */
+function sizeTag(size) {
+  const z = MAZE_SIZES[size] || MAZE_SIZES.large;
+  return `<span class="size-tag" title="${esc(z.label)} maze">${esc(z.short)}</span>`;
+}
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -99,6 +105,20 @@ export class UI {
       });
       chips.appendChild(b);
     }
+    const sizes = $('#size-chips');
+    for (const key of MAZE_SIZE_ORDER) {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.textContent = MAZE_SIZES[key].label;
+      b.dataset.key = key;
+      b.setAttribute('role', 'radio');
+      b.addEventListener('click', () => {
+        this.app.settings.mazeSize = key;
+        saveSettings(this.app.settings);
+        this.refreshMenu();
+      });
+      sizes.appendChild(b);
+    }
     $('#level-prev').addEventListener('click', () => this.stepLevel(-1));
     $('#level-next').addEventListener('click', () => this.stepLevel(1));
     $('#btn-play').addEventListener('click', () => this.app.startGame(this.app.settings.difficulty, this.startLevel || 1));
@@ -116,6 +136,12 @@ export class UI {
       c.classList.toggle('active', on);
       c.setAttribute('aria-checked', on);
     });
+    $$('#size-chips .chip').forEach((c) => {
+      const on = c.dataset.key === s.mazeSize;
+      c.classList.toggle('active', on);
+      c.setAttribute('aria-checked', on);
+    });
+    $('#size-desc').textContent = MAZE_SIZES[s.mazeSize]?.desc || '';
     const d = cfg.difficulties[s.difficulty];
     $('#difficulty-desc').textContent = `${DIFF_DESC[s.difficulty] || ''} ${d.lives} ${d.lives === 1 ? 'life' : 'lives'} · ${d.maxHealth} ♥ · ×${d.scoreMultiplier} points`;
     const reached = Math.max(1, s.levelReached[s.difficulty] || 1);
@@ -162,7 +188,7 @@ export class UI {
           const me = this.lastEntry && e.name === this.lastEntry.name && e.score === this.lastEntry.score && e.difficulty === this.lastEntry.difficulty;
           const medal = ['🥇', '🥈', '🥉'][i] || i + 1;
           return `<tr class="${me ? 'me' : ''}"><td>${medal}</td><td>${esc(e.name)}</td><td class="num">${fmt(e.score)}</td>` +
-            `<td class="num">${e.level}</td><td>${esc(cfg.difficulties[e.difficulty]?.label || e.difficulty)}</td>` +
+            `<td class="num">${e.level}${sizeTag(e.size)}</td><td>${esc(cfg.difficulties[e.difficulty]?.label || e.difficulty)}</td>` +
             `<td>${esc(new Date(e.date).toLocaleDateString())}</td></tr>`;
         })
         .join('');
@@ -400,7 +426,9 @@ export class UI {
     $('#btn-pause-settings').addEventListener('click', () => this.show('settings'));
     $('#btn-pause-help').addEventListener('click', () => this.show('help'));
     $('#btn-quit').addEventListener('click', () => this.app.quitToMenu());
-    $('#btn-again').addEventListener('click', () => this.app.startGame(this.app.settings.difficulty, this.app.game.startLevel));
+    $('#btn-again').addEventListener('click', () =>
+      this.app.startGame(this.app.settings.difficulty, this.app.game.startLevel, this.app.game.mazeSize),
+    );
     $('#btn-over-scores').addEventListener('click', () => {
       this.scoreTab = this.app.settings.difficulty;
       this.show('scores');
@@ -432,7 +460,7 @@ export class UI {
     const mm = Math.floor(st.seconds / 60), ss = String(st.seconds % 60).padStart(2, '0');
     $('#final-stats').innerHTML = [
       ['Level', summary.level], ['Dots', fmt(st.dots)], ['Enemies eaten', st.enemies], ['Treats', st.items], ['Time', `${mm}:${ss}`],
-      ['Difficulty', cfg.difficulties[summary.difficulty].label],
+      [`${MAZE_SIZES[summary.size]?.label || 'Large'} maze`, cfg.difficulties[summary.difficulty].label],
     ].map(([k, v]) => `<div class="stat"><b>${esc(v)}</b><small>${esc(k)}</small></div>`).join('');
     $('#submit-status').textContent = '';
     $('#name-form').classList.add('hidden');
@@ -465,7 +493,7 @@ export class UI {
     status.textContent = 'Saving…';
     const s = this.summary;
     try {
-      const res = await api.submit({ token: this.app.sessionToken || '', name, score: s.score, level: s.level, difficulty: s.difficulty });
+      const res = await api.submit({ token: this.app.sessionToken || '', name, score: s.score, level: s.level, difficulty: s.difficulty, size: s.size });
       $('#name-form').classList.add('hidden');
       this.lastEntry = { name, score: s.score, difficulty: s.difficulty };
       status.textContent = res.rank ? `Saved! You are #${res.rank} on ${this.app.config.difficulties[s.difficulty].label}.` : 'Saved, but someone beat you to it!';

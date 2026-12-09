@@ -50,6 +50,7 @@ export const DEFAULTS = {
   showFps: false,
   touchControls: 'auto', // auto | on | off
   difficulty: null,
+  mazeSize: null, // small | medium | large; null = server default
   playerName: '',
   levelReached: {}, // per difficulty
   seenHelp: false,
@@ -70,6 +71,7 @@ export function loadSettings(serverDefaults = {}) {
   s.keys = { ...clone(DEFAULT_KEYS), ...(saved.keys || {}) };
   if (!('musicOn' in saved) && serverDefaults.music === false) s.musicOn = false;
   if (!('sfxOn' in saved) && serverDefaults.sound === false) s.sfxOn = false;
+  if (!['small', 'medium', 'large'].includes(s.mazeSize)) s.mazeSize = serverDefaults.defaultMazeSize || 'large';
   return s;
 }
 

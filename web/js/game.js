@@ -39,8 +39,9 @@ export class Game {
 
   // -------------------------------------------------------------- setup
 
-  start(difficultyKey, startLevel = 1) {
+  start(difficultyKey, startLevel = 1, mazeSize = 'large') {
     this.difficultyKey = difficultyKey;
+    this.mazeSize = mazeSize;
     this.diff = this.config.difficulties[difficultyKey];
     this.score = 0;
     this.displayScore = 0;
@@ -56,7 +57,7 @@ export class Game {
   }
 
   loadLevel(n) {
-    const def = getLevel(n, this.diff);
+    const def = getLevel(n, this.diff, this.mazeSize);
     this.level = def;
     this.levelNumber = n;
     this.maze = new Maze({ seed: def.seed, cw: def.cw, ch: def.ch, loops: def.loops, extraCrossings: def.crossings, tunnels: def.tunnels });
@@ -534,7 +535,10 @@ export class Game {
     this.audio.play('levelComplete');
     const p = this.player;
     const healthBonus = this.health * 500;
-    const timeBonus = Math.max(0, Math.round((150 - this.levelTime) * 20));
+    // the par time shrinks with the maze, so small mazes do not earn a
+    // bigger time bonus just for being quick to clear
+    const par = this.level.timePar || 150;
+    const timeBonus = Math.max(0, Math.round((par - this.levelTime) * 20));
     this.addScore(healthBonus + timeBonus);
     this.clearBonus = { health: healthBonus, time: timeBonus };
     this.particles.burst(p.x, p.y, ['#ffd23f', '#5ef1ff', '#ff4fd8', '#5dff9b'], 80, { speed: 9, life: 1.4, shape: 'star', size: 0.22 });
@@ -546,6 +550,7 @@ export class Game {
       score: this.score,
       level: this.levelNumber,
       difficulty: this.difficultyKey,
+      size: this.level?.size || this.mazeSize || 'large',
       stats: { ...this.stats, seconds: Math.round((performance.now() - this.stats.startedAt) / 1000) },
     };
   }

@@ -88,6 +88,7 @@ type publicConfig struct {
 	Version           string                        `json:"version"`
 	Title             string                        `json:"title"`
 	DefaultDifficulty string                        `json:"defaultDifficulty"`
+	DefaultMazeSize   string                        `json:"defaultMazeSize"`
 	AllowLevelSelect  bool                          `json:"allowLevelSelect"`
 	Music             bool                          `json:"music"`
 	Sound             bool                          `json:"sound"`
@@ -103,6 +104,7 @@ func (s *Server) handleConfig(w http.ResponseWriter, _ *http.Request) {
 		Version:           version.Version,
 		Title:             g.Title,
 		DefaultDifficulty: g.DefaultDifficulty,
+		DefaultMazeSize:   g.DefaultMazeSize,
 		AllowLevelSelect:  g.AllowLevelSelect,
 		Music:             g.Music,
 		Sound:             g.Sound,
@@ -154,6 +156,7 @@ type submission struct {
 	Score      int64  `json:"score"`
 	Level      int    `json:"level"`
 	Difficulty string `json:"difficulty"`
+	Size       string `json:"size"` // optional for older clients: large
 }
 
 func (s *Server) handleSubmitScore(w http.ResponseWriter, r *http.Request) {
@@ -182,6 +185,13 @@ func (s *Server) handleSubmitScore(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "unknown difficulty")
 		return
 	}
+	if sub.Size == "" {
+		sub.Size = "large"
+	}
+	if !config.ValidMazeSize(sub.Size) {
+		writeError(w, http.StatusBadRequest, "unknown maze size")
+		return
+	}
 	if sub.Score <= 0 || sub.Score > 1e9 || sub.Level < 1 || sub.Level > 999 {
 		writeError(w, http.StatusBadRequest, "invalid score")
 		return
@@ -203,7 +213,7 @@ func (s *Server) handleSubmitScore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rank, err := s.store.Add(scores.Entry{
-		Name: sub.Name, Score: sub.Score, Level: sub.Level, Difficulty: sub.Difficulty,
+		Name: sub.Name, Score: sub.Score, Level: sub.Level, Difficulty: sub.Difficulty, Size: sub.Size,
 		Duration: int(age.Seconds()), Date: time.Now().UTC().Truncate(time.Second),
 	})
 	if err != nil {

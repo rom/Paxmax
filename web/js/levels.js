@@ -108,10 +108,56 @@ const MONSTERS = ['spider', 'bat', 'slime', 'golem', 'wraith'];
 const GHOSTS = ['ember', 'bloom', 'frost', 'moss'];
 
 /**
- * Returns the full definition of level n (1-based), adjusted for the
- * difficulty's extra (or fewer) monsters.
+ * Maze size presets. 'large' is the size every level was designed for;
+ * the smaller presets shrink the cell grid (fewer corridors and dots) and
+ * cap the number of enemies so a small maze does not get crowded.
+ * maxEnemies grows by half of a difficulty's extra monsters. timePar is
+ * the level time (seconds) below which the clear bonus pays out.
  */
-export function getLevel(n, difficulty) {
+export const MAZE_SIZES = {
+  small: {
+    label: 'Small', short: 'S', desc: 'Compact maze, quick levels, fewer enemies.',
+    cw: () => 4, ch: (ch) => ch - 6, maxEnemies: 4, maxTunnels: 1, maxCrossings: 1, loops: 0.1, timePar: 60,
+  },
+  medium: {
+    label: 'Medium', short: 'M', desc: 'A little smaller than the classic size.',
+    cw: (cw) => Math.max(5, cw - 2), ch: (ch) => ch - 4, maxEnemies: 6, maxTunnels: 2, maxCrossings: 2, loops: 0.05, timePar: 100,
+  },
+  large: {
+    label: 'Large', short: 'L', desc: 'The full-size maze every level was designed for.',
+    cw: (cw) => cw, ch: (ch) => ch, maxEnemies: Infinity, maxTunnels: Infinity, maxCrossings: Infinity, loops: 0, timePar: 150,
+  },
+};
+export const MAZE_SIZE_ORDER = ['small', 'medium', 'large'];
+
+/** Shrinks a level definition to a maze size and trims its roster. */
+function applySize(def, sizeKey, extraMonsters) {
+  const size = MAZE_SIZES[sizeKey] || MAZE_SIZES.large;
+  def.size = MAZE_SIZES[sizeKey] ? sizeKey : 'large';
+  def.timePar = size.timePar;
+  def.cw = size.cw(def.cw);
+  def.ch = size.ch(def.ch);
+  def.tunnels = Math.min(def.tunnels, size.maxTunnels);
+  def.crossings = Math.min(def.crossings, size.maxCrossings);
+  def.loops = Math.min(0.8, def.loops + size.loops); // smaller mazes: a bit more open
+  const cap = size.maxEnemies + Math.max(0, Math.ceil(extraMonsters / 2));
+  if (def.roster.length > cap) {
+    // Keep at least two ghosts and the newest monsters (listed first).
+    const ghosts = def.roster.filter((e) => GHOSTS.includes(e));
+    const mons = def.roster.filter((e) => !GHOSTS.includes(e));
+    while (ghosts.length + mons.length > cap) {
+      if (ghosts.length > Math.max(2, mons.length) || !mons.length) ghosts.pop();
+      else mons.pop();
+    }
+    def.roster = [...ghosts, ...mons];
+  }
+}
+
+/**
+ * Returns the full definition of level n (1-based), adjusted for the
+ * difficulty's extra (or fewer) monsters and for the maze size.
+ */
+export function getLevel(n, difficulty, sizeKey = 'large') {
   let def;
   if (n <= LEVELS.length) {
     def = { ...LEVELS[n - 1], number: n, song: SONGS[n - 1] };
@@ -143,5 +189,6 @@ export function getLevel(n, difficulty) {
     }
   }
   def.roster = roster;
+  applySize(def, sizeKey, extra);
   return def;
 }

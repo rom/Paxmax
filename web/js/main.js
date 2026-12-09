@@ -158,7 +158,7 @@ class App {
     }
   }
 
-  async startGame(difficulty, level = 1) {
+  async startGame(difficulty, level = 1, mazeSize = this.settings.mazeSize) {
     this.audio.unlock();
     this.audio.music.stop();
     this.settings.difficulty = difficulty;
@@ -167,7 +167,7 @@ class App {
     if (!this.config.offline) api.newSession().then((t) => (this.sessionToken = t)).catch(() => {});
     this.refreshHighScore();
     this.input.clear();
-    this.game.start(difficulty, level);
+    this.game.start(difficulty, level, mazeSize);
     this.mode = 'playing';
     this.ui.hideAll();
     this.updateTouchpad();

@@ -177,8 +177,11 @@ export class Maze {
       cx: cx + 0.5, cy: hy0 + 2.5, // centre of the house interior
     };
     this.tunnelRows = tunnelRows;
-    this._fixLonePillars(idx);
     this.playerStart = { x: cx + 0.5, y: 2 * (jm + 2) + 1 + 0.5 };
+    // Pax's start tile and the tile above the ghost-house door must stay
+    // open: on small grids the pillar fix-up would otherwise like to close
+    // the centre crossings and wall Pax in.
+    this._fixLonePillars(idx, new Set([idx(cx, 2 * (jm + 2) + 1), idx(cx, hy0 - 1)]));
 
     // --- dots ------------------------------------------------------------------
     this.dots = new Uint8Array(W * H);
@@ -213,7 +216,7 @@ export class Maze {
    * which renders as an ugly dot. Re-close one adjacent wall segment
    * (mirrored) when that keeps the maze connected and dead-end free.
    */
-  _fixLonePillars(idx) {
+  _fixLonePillars(idx, keepOpen = new Set()) {
     const { w: W, h: H, tiles } = this;
     const isWall = (x, y) => tiles[idx(this.wrapX(x), y)] === T.WALL || y < 0 || y >= H;
     const deg = (x, y) => DIR_LIST.reduce((n, d) => n + (this.walkable(x + d.x, y + d.y) ? 1 : 0), 0);
@@ -231,6 +234,7 @@ export class Maze {
           const sx = x + d.x, sy = y + d.y; // segment tile next to the pillar
           if (tiles[idx(sx, sy)] !== T.PATH) continue;
           const mx = W - 1 - sx;
+          if (keepOpen.has(idx(sx, sy)) || keepOpen.has(idx(mx, sy))) continue;
           tiles[idx(sx, sy)] = T.WALL;
           tiles[idx(mx, sy)] = T.WALL;
           const ends = d.x !== 0 ? [[sx, sy - 1], [sx, sy + 1]] : [[sx - 1, sy], [sx + 1, sy]];
@@ -323,6 +327,9 @@ export class Maze {
     const problems = [];
     const s = this.playerStart;
     const d = this.bfs(Math.floor(s.x), Math.floor(s.y));
+    const h = this.house;
+    if (!this.walkable(Math.floor(s.x), Math.floor(s.y))) problems.push('player start is not walkable');
+    if (!this.walkable(Math.floor(h.exitX), Math.floor(h.exitY))) problems.push('ghost-house exit is not walkable');
     for (let y = 0; y < this.h; y++)
       for (let x = 0; x < this.w; x++) {
         const t = this.tiles[y * this.w + x];

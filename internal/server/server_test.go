@@ -123,9 +123,23 @@ func TestScoreFlow(t *testing.T) {
 	if w := do(h, "POST", "/api/scores", `{"bogus":1}`, js); w.Code != 400 {
 		t.Fatalf("unknown field: %d", w.Code)
 	}
+	tok = newToken(t, h)
+	if w := do(h, "POST", "/api/scores", `{"token":"`+tok+`","name":"Sam","score":3000,"level":4,"difficulty":"normal","size":"tiny"}`, js); w.Code != 400 {
+		t.Fatalf("unknown maze size accepted: %d", w.Code)
+	}
+	tok = newToken(t, h)
+	if w := do(h, "POST", "/api/scores", `{"token":"`+tok+`","name":"Sam","score":3000,"level":4,"difficulty":"normal","size":"small"}`, js); w.Code != 200 {
+		t.Fatalf("small maze submit: %d %s", w.Code, w.Body)
+	}
 	w := do(h, "GET", "/api/scores?difficulty=normal", "", nil)
 	if !strings.Contains(w.Body.String(), `"Ann"`) {
 		t.Fatalf("table: %s", w.Body)
+	}
+	// Ann submitted without a size (older client): recorded as large.
+	body = w.Body.String()
+	if !strings.Contains(body, `"name":"Ann","score":5000,"level":2,"difficulty":"normal","size":"large"`) ||
+		!strings.Contains(body, `"name":"Sam","score":3000,"level":4,"difficulty":"normal","size":"small"`) {
+		t.Fatalf("sizes not recorded: %s", body)
 	}
 	if w := do(h, "GET", "/api/scores?difficulty=bogus", "", nil); w.Code != 400 {
 		t.Fatalf("bad difficulty: %d", w.Code)
