@@ -4,20 +4,21 @@
 // they sit exactly on one, like the arcade classics.
 
 import { DIRS, DIR_LIST, opposite, dist2, rand } from './util.js';
+import { N_ } from './i18n.js';
 
 const EPS = 1e-4;
 
 export const GHOST_KINDS = ['ember', 'bloom', 'frost', 'moss'];
 export const ENEMY_INFO = {
-  ember: { name: 'Ember', desc: 'Chases you relentlessly.', speed: 1.0 },
-  bloom: { name: 'Bloom', desc: 'Tries to cut you off from the front.', speed: 0.98 },
-  frost: { name: 'Frost', desc: 'Flanks you together with Ember.', speed: 0.96 },
-  moss: { name: 'Moss', desc: 'Shy: chases from afar, wanders up close.', speed: 0.94 },
-  spider: { name: 'Skitter', desc: 'Fast spider. Leaves sticky webs.', speed: 1.08 },
-  bat: { name: 'Flutter', desc: 'A bat that flies through walls.', speed: 0.62 },
-  slime: { name: 'Gloop', desc: 'Slow, smart, and trails slowing goo.', speed: 0.62 },
-  golem: { name: 'Rumble', desc: 'Immune to power orbs: only stunned. Hits twice as hard.', speed: 0.72 },
-  wraith: { name: 'Phantom', desc: 'Teleports close to you without warning.', speed: 0.9 },
+  ember: { name: N_('Ember'), desc: N_('Chases you relentlessly.'), speed: 1.0 },
+  bloom: { name: N_('Bloom'), desc: N_('Tries to cut you off from the front.'), speed: 0.98 },
+  frost: { name: N_('Frost'), desc: N_('Flanks you together with Ember.'), speed: 0.96 },
+  moss: { name: N_('Moss'), desc: N_('Shy: chases from afar, wanders up close.'), speed: 0.94 },
+  spider: { name: N_('Skitter'), desc: N_('Fast spider. Leaves sticky webs.'), speed: 1.08 },
+  bat: { name: N_('Flutter'), desc: N_('A bat that flies through walls.'), speed: 0.62 },
+  slime: { name: N_('Gloop'), desc: N_('Slow, smart, and trails slowing goo.'), speed: 0.62 },
+  golem: { name: N_('Rumble'), desc: N_('Immune to power orbs: only stunned. Hits twice as hard.'), speed: 0.72 },
+  wraith: { name: N_('Phantom'), desc: N_('Teleports close to you without warning.'), speed: 0.9 },
 };
 
 /** Shared grid movement for the player and walking enemies. */

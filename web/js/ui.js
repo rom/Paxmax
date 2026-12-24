@@ -7,11 +7,12 @@ import { DRAWERS, GHOST_PALETTES, drawPlayer, setGlowScale } from './sprites.js'
 import { ENEMY_INFO } from './entities.js';
 import { api } from './api.js';
 import { esc, fmt } from './util.js';
+import { N_, t, lang, liveText, locale, onLang } from './i18n.js';
 
 /** Small S/M/L badge for a score entry's maze size (old entries: large). */
 function sizeTag(size) {
   const z = MAZE_SIZES[size] || MAZE_SIZES.large;
-  return `<span class="size-tag" title="${esc(z.label)} maze">${esc(z.short)}</span>`;
+  return `<span class="size-tag" title="${esc(t(z.mazeLabel))}">${esc(z.short)}</span>`;
 }
 
 const $ = (sel) => document.querySelector(sel);
@@ -19,13 +20,15 @@ const $$ = (sel) => [...document.querySelectorAll(sel)];
 
 const DIFF_COLORS = { super_easy: '#7dffb2', easy: '#5ef1ff', normal: '#ffd23f', hard: '#ff9a3b', super_hard: '#ff4f6d', insane: '#c45bff' };
 const DIFF_DESC = {
-  super_easy: 'Slow enemies, lots of hearts and treats. Perfect for learning.',
-  easy: 'A relaxed chase with generous power-ups.',
-  normal: 'The classic experience.',
-  hard: 'Faster, smarter enemies and fewer hearts.',
-  super_hard: 'Short power orbs, extra monsters, little room for error.',
-  insane: 'One heart, one life, everything wants you dead.',
+  super_easy: N_('Slow enemies, lots of hearts and treats. Perfect for learning.'),
+  easy: N_('A relaxed chase with generous power-ups.'),
+  normal: N_('The classic experience.'),
+  hard: N_('Faster, smarter enemies and fewer hearts.'),
+  super_hard: N_('Short power orbs, extra monsters, little room for error.'),
+  insane: N_('One heart, one life, everything wants you dead.'),
 };
+
+const KINDS = { fruit: N_('fruit'), candy: N_('candy'), cookie: N_('cookie') };
 
 export class UI {
   constructor(app) {
@@ -41,6 +44,11 @@ export class UI {
     document.addEventListener('click', (e) => {
       if (e.target.closest('.btn, .chip, .tab, .key')) this.app.audio.play('menuSelect');
     });
+    onLang(() => {
+      this.refreshFooter();
+      if (this.summary) this.refreshStats();
+      if (this.current) this.refresh(this.current);
+    });
   }
 
   // ------------------------------------------------------------ screens
@@ -51,6 +59,11 @@ export class UI {
     this.current = id;
     const focus = $(`#${id} .btn.primary, #${id} .btn`);
     if (focus && this.app.input.lastDevice !== 'touch') focus.focus({ preventScroll: true });
+    this.refresh(id);
+  }
+
+  /** Fills in what the screen shows, in the current language. */
+  refresh(id) {
     if (id === 'scores') this.loadScores(this.scoreTab || this.app.settings.difficulty || 'all');
     if (id === 'help') this.buildHelp();
     if (id === 'settings') this.refreshSettings();
@@ -81,8 +94,12 @@ export class UI {
     const title = this.app.config.title || 'PAXMAX';
     document.title = title;
     $('#logo').innerHTML = [...title].map((c) => `<span>${esc(c)}</span>`).join('');
+    this.refreshFooter();
+  }
+
+  refreshFooter() {
     const cfg = this.app.config;
-    $('#footer').textContent = `v${cfg.version || 'dev'}${cfg.offline ? ' · offline mode (high scores unavailable)' : ''}`;
+    $('#footer').textContent = `v${cfg.version || 'dev'}${cfg.offline ? ' · ' + t('offline mode (high scores unavailable)') : ''}`;
   }
 
   // --------------------------------------------------------------- menu
@@ -91,10 +108,8 @@ export class UI {
     const cfg = this.app.config;
     const chips = $('#difficulty-chips');
     for (const key of cfg.difficultyOrder) {
-      const d = cfg.difficulties[key];
       const b = document.createElement('button');
       b.className = 'chip';
-      b.textContent = d.label;
       b.dataset.key = key;
       b.setAttribute('role', 'radio');
       b.style.setProperty('--chip', DIFF_COLORS[key] || '#5ef1ff');
@@ -109,7 +124,6 @@ export class UI {
     for (const key of MAZE_SIZE_ORDER) {
       const b = document.createElement('button');
       b.className = 'chip';
-      b.textContent = MAZE_SIZES[key].label;
       b.dataset.key = key;
       b.setAttribute('role', 'radio');
       b.addEventListener('click', () => {
@@ -133,17 +147,24 @@ export class UI {
     if (!cfg.difficulties[s.difficulty]) s.difficulty = cfg.defaultDifficulty;
     $$('#difficulty-chips .chip').forEach((c) => {
       const on = c.dataset.key === s.difficulty;
+      c.textContent = t(cfg.difficulties[c.dataset.key].label);
       c.classList.toggle('active', on);
       c.setAttribute('aria-checked', on);
     });
     $$('#size-chips .chip').forEach((c) => {
       const on = c.dataset.key === s.mazeSize;
+      c.textContent = t(MAZE_SIZES[c.dataset.key].label);
       c.classList.toggle('active', on);
       c.setAttribute('aria-checked', on);
     });
-    $('#size-desc').textContent = MAZE_SIZES[s.mazeSize]?.desc || '';
+    $('#size-desc').textContent = t(MAZE_SIZES[s.mazeSize]?.desc || '');
     const d = cfg.difficulties[s.difficulty];
-    $('#difficulty-desc').textContent = `${DIFF_DESC[s.difficulty] || ''} ${d.lives} ${d.lives === 1 ? 'life' : 'lives'} · ${d.maxHealth} ♥ · ×${d.scoreMultiplier} points`;
+    $('#difficulty-desc').textContent = [
+      t(DIFF_DESC[s.difficulty] || ''),
+      d.lives === 1 ? t('1 life') : t('{n} lives', { n: d.lives }),
+      `· ${d.maxHealth} ♥ ·`,
+      t('×{n} points', { n: d.scoreMultiplier.toLocaleString(locale()) }),
+    ].join(' ');
     const reached = Math.max(1, s.levelReached[s.difficulty] || 1);
     this.maxStart = cfg.allowLevelSelect ? Math.min(reached, LEVEL_COUNT) : 1;
     this.startLevel = Math.min(this.startLevel || this.maxStart, this.maxStart);
@@ -154,7 +175,7 @@ export class UI {
   stepLevel(delta) {
     this.startLevel = Math.max(1, Math.min(this.maxStart || 1, (this.startLevel || 1) + delta));
     $('#level-value').textContent = this.startLevel;
-    $('#level-name').textContent = getLevel(this.startLevel).name;
+    $('#level-name').textContent = t(getLevel(this.startLevel).name);
   }
 
   // ------------------------------------------------------------ scores
@@ -167,33 +188,33 @@ export class UI {
     for (const key of ['all', ...cfg.difficultyOrder]) {
       const b = document.createElement('button');
       b.className = 'tab' + (key === diff ? ' active' : '');
-      b.textContent = key === 'all' ? 'All' : cfg.difficulties[key].label;
+      b.textContent = key === 'all' ? t('All') : t(cfg.difficulties[key].label);
       b.addEventListener('click', () => this.loadScores(key));
       tabs.appendChild(b);
     }
     const rows = $('#score-rows');
     const status = $('#score-status');
     rows.innerHTML = '';
-    status.textContent = 'Loading…';
+    status.textContent = t('Loading…');
     try {
       const res = await api.scores(diff);
       if (this.scoreTab !== diff) return;
       if (!res.enabled) {
-        status.textContent = 'High scores are disabled on this server.';
+        status.textContent = t('High scores are disabled on this server.');
         return;
       }
-      status.textContent = res.scores.length ? '' : 'No scores yet. Be the first!';
+      status.textContent = res.scores.length ? '' : t('No scores yet. Be the first!');
       rows.innerHTML = res.scores
         .map((e, i) => {
           const me = this.lastEntry && e.name === this.lastEntry.name && e.score === this.lastEntry.score && e.difficulty === this.lastEntry.difficulty;
           const medal = ['🥇', '🥈', '🥉'][i] || i + 1;
           return `<tr class="${me ? 'me' : ''}"><td>${medal}</td><td>${esc(e.name)}</td><td class="num">${fmt(e.score)}</td>` +
-            `<td class="num">${e.level}${sizeTag(e.size)}</td><td>${esc(cfg.difficulties[e.difficulty]?.label || e.difficulty)}</td>` +
-            `<td>${esc(new Date(e.date).toLocaleDateString())}</td></tr>`;
+            `<td class="num">${e.level}${sizeTag(e.size)}</td><td>${esc(t(cfg.difficulties[e.difficulty]?.label || e.difficulty))}</td>` +
+            `<td>${esc(new Date(e.date).toLocaleDateString(locale()))}</td></tr>`;
         })
         .join('');
     } catch (err) {
-      status.textContent = 'Could not load scores: ' + err.message;
+      status.textContent = t('Could not load scores: {error}', { error: t(err.message) });
     }
   }
 
@@ -202,18 +223,22 @@ export class UI {
   buildHelp() {
     const k = this.app.settings.keys;
     const keys = (a) => k[a].filter(Boolean).map(keyLabel).join(' / ');
-    $('#help-controls').innerHTML = `Move: <b>${esc(keys('up'))}</b>, <b>${esc(keys('left'))}</b>, <b>${esc(keys('down'))}</b>, <b>${esc(keys('right'))}</b> · ` +
-      `Pause: <b>${esc(keys('pause'))}</b> · Mute: <b>${esc(keys('mute'))}</b> · Fullscreen: <b>${esc(keys('fullscreen'))}</b>. ` +
-      'Gamepads (d-pad / stick, Start to pause) and touch swipes are supported. Keys can be changed in Settings.';
+    const b = (a) => `<b>${esc(keys(a))}</b>`;
+    $('#help-controls').innerHTML = [
+      `${t('Move')}: ${b('up')}, ${b('left')}, ${b('down')}, ${b('right')}`, `${t('Pause')}: ${b('pause')}`,
+      `${t('Mute')}: ${b('mute')}`, `${t('Fullscreen')}: ${b('fullscreen')}`,
+    ].join(' · ') + '. ' + t('Gamepads (d-pad / stick, Start to pause) and touch swipes are supported. Keys can be changed in Settings.');
     const items = $('#help-items');
-    if (!items.childElementCount) {
+    if (items.lang !== lang()) {
+      items.lang = lang();
+      items.innerHTML = '';
       for (const it of ITEMS) {
         const div = document.createElement('div');
         div.className = 'cat-item';
         const c = this.iconCanvas((ctx) => it.draw(ctx, 0));
         div.appendChild(c);
         const txt = document.createElement('div');
-        txt.innerHTML = `<b>${esc(it.name)}<span class="tag">${esc(it.kind)}</span></b><small>${esc(it.desc)}${it.effect ? ` · ${it.points} pts` : ''}</small>`;
+        txt.innerHTML = `<b>${esc(t(it.name))}<span class="tag">${esc(t(KINDS[it.kind]))}</span></b><small>${esc(t(it.desc))}${it.effect ? ' · ' + t('{n} pts', { n: it.points }) : ''}</small>`;
         div.appendChild(txt);
         items.appendChild(div);
       }
@@ -226,7 +251,7 @@ export class UI {
       div.className = 'cat-item';
       div.appendChild(this.iconCanvas((ctx) => DRAWERS[kind](ctx, { t: 0.3, color: pal[kind], dir: { x: 1, y: 0 }, glow: false }), 0.62));
       const txt = document.createElement('div');
-      txt.innerHTML = `<b>${esc(info.name)}</b><small>${esc(info.desc)}</small>`;
+      txt.innerHTML = `<b>${esc(t(info.name))}</b><small>${esc(t(info.desc))}</small>`;
       div.appendChild(txt);
       enemies.appendChild(div);
     }
@@ -255,10 +280,9 @@ export class UI {
       }),
     );
     const uiSel = $('#set-uiTheme');
-    for (const [k, v] of Object.entries(UI_THEMES)) uiSel.add(new Option(v.label, k));
+    for (const k of Object.keys(UI_THEMES)) uiSel.add(new Option('', k));
     const mzSel = $('#set-mazeTheme');
-    mzSel.add(new Option('Per level (recommended)', 'level'));
-    for (const [k, v] of Object.entries(THEMES)) mzSel.add(new Option(v.label, k));
+    for (const k of ['level', ...Object.keys(THEMES)]) mzSel.add(new Option('', k));
     const sw = $('#player-swatches');
     for (const col of ['#ffd23f', '#ff5fa2', '#5ef1ff', '#7dff6a', '#ff8a2b', '#b48bff', '#ffffff', '#ff3b3b']) {
       const b = document.createElement('button');
@@ -323,7 +347,7 @@ export class UI {
     for (const [vol, on, icon, offIcon] of [['musicVolume', 'musicOn', '🎵', '🎵'], ['sfxVolume', 'sfxOn', '🔊', '🔇']]) {
       const enabled = s[on] && s[vol] > 0;
       $('#pause-' + vol).value = s[vol];
-      $('#pause-' + vol + '-val').textContent = enabled ? Math.round(s[vol] * 100) + '%' : 'Off';
+      $('#pause-' + vol + '-val').textContent = enabled ? Math.round(s[vol] * 100) + '%' : t('Off');
       const b = $('#pause-' + on);
       b.textContent = enabled ? icon : offIcon;
       b.classList.toggle('off', !enabled);
@@ -334,6 +358,8 @@ export class UI {
   refreshSettings() {
     this.refreshPauseAudio();
     const s = this.app.settings;
+    for (const o of $('#set-uiTheme').options) o.text = t(UI_THEMES[o.value].label);
+    for (const o of $('#set-mazeTheme').options) o.text = o.value === 'level' ? t('Per level (recommended)') : t(THEMES[o.value].label);
     for (const id of ['musicOn', 'sfxOn', 'screenShake', 'reduceFlashing', 'crt', 'showFps']) $('#set-' + id).checked = !!s[id];
     for (const id of ['musicVolume', 'sfxVolume', 'glow', 'particles', 'touchControls', 'uiTheme', 'mazeTheme', 'ghostPalette', 'playerColor'])
       $('#set-' + id).value = s[id];
@@ -342,7 +368,7 @@ export class UI {
     for (const [action, label] of Object.entries(ACTIONS)) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.textContent = label;
+      td.textContent = t(label);
       tr.appendChild(td);
       for (let slot = 0; slot < 2; slot++) {
         const cell = document.createElement('td');
@@ -360,7 +386,7 @@ export class UI {
 
   rebind(action, slot, btn) {
     btn.classList.add('listening');
-    btn.textContent = 'Press a key…';
+    btn.textContent = t('Press a key…');
     this.app.input.captureNext((code) => {
       const s = this.app.settings;
       if (code === 'Escape' && !(action === 'pause' && slot === 0)) {
@@ -374,7 +400,7 @@ export class UI {
       }
       s.keys[action][slot] = code;
       this.settingsChanged();
-      this.toast(`${ACTIONS[action]}: ${keyLabel(code)}`);
+      this.toast(`${t(ACTIONS[action])}: ${keyLabel(code)}`);
     });
   }
 
@@ -456,13 +482,8 @@ export class UI {
       else el.textContent = fmt(summary.score);
     };
     requestAnimationFrame(tick);
-    const st = summary.stats;
-    const mm = Math.floor(st.seconds / 60), ss = String(st.seconds % 60).padStart(2, '0');
-    $('#final-stats').innerHTML = [
-      ['Level', summary.level], ['Dots', fmt(st.dots)], ['Enemies eaten', st.enemies], ['Treats', st.items], ['Time', `${mm}:${ss}`],
-      [`${MAZE_SIZES[summary.size]?.label || 'Large'} maze`, cfg.difficulties[summary.difficulty].label],
-    ].map(([k, v]) => `<div class="stat"><b>${esc(v)}</b><small>${esc(k)}</small></div>`).join('');
-    $('#submit-status').textContent = '';
+    this.refreshStats();
+    liveText($('#submit-status'), null);
     $('#name-form').classList.add('hidden');
     if (!cfg.scores?.enabled || cfg.offline || summary.score <= 0) return;
     try {
@@ -482,6 +503,16 @@ export class UI {
     }
   }
 
+  refreshStats() {
+    const { summary } = this;
+    const st = summary.stats;
+    const mm = Math.floor(st.seconds / 60), ss = String(st.seconds % 60).padStart(2, '0');
+    $('#final-stats').innerHTML = [
+      [t('Level'), summary.level], [t('Dots'), fmt(st.dots)], [t('Enemies eaten'), st.enemies], [t('Treats'), st.items], [t('Time'), `${mm}:${ss}`],
+      [t((MAZE_SIZES[summary.size] || MAZE_SIZES.large).mazeLabel), t(this.app.config.difficulties[summary.difficulty].label)],
+    ].map(([k, v]) => `<div class="stat"><b>${esc(v)}</b><small>${esc(k)}</small></div>`).join('');
+  }
+
   async submitScore() {
     if (this.submitted) return;
     const name = $('#name-input').value.trim();
@@ -490,17 +521,18 @@ export class UI {
     this.app.settings.playerName = name;
     saveSettings(this.app.settings);
     const status = $('#submit-status');
-    status.textContent = 'Saving…';
+    liveText(status, () => t('Saving…'));
     const s = this.summary;
     try {
       const res = await api.submit({ token: this.app.sessionToken || '', name, score: s.score, level: s.level, difficulty: s.difficulty, size: s.size });
       $('#name-form').classList.add('hidden');
       this.lastEntry = { name, score: s.score, difficulty: s.difficulty };
-      status.textContent = res.rank ? `Saved! You are #${res.rank} on ${this.app.config.difficulties[s.difficulty].label}.` : 'Saved, but someone beat you to it!';
+      const { label } = this.app.config.difficulties[s.difficulty];
+      liveText(status, () => (res.rank ? t('Saved! You are #{rank} on {difficulty}.', { rank: res.rank, difficulty: t(label) }) : t('Saved, but someone beat you to it!')));
       this.app.refreshHighScore();
     } catch (err) {
       this.submitted = false;
-      status.textContent = 'Could not save: ' + err.message;
+      liveText(status, () => t('Could not save: {error}', { error: t(err.message) }));
     }
   }
 }

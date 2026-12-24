@@ -1,5 +1,7 @@
 // Small shared helpers: seeded randomness, math, easing and colours.
 
+import { locale } from './i18n.js';
+
 /** Deterministic PRNG (mulberry32). Returns a function producing [0,1). */
 export function rng(seed) {
   let a = seed >>> 0;
@@ -80,8 +82,8 @@ export function hsl(h, s, l, a = 1) {
   return `hsla(${h},${s}%,${l}%,${a})`;
 }
 
-/** Format a score with thin thousands separators. */
-export const fmt = (n) => Math.floor(n).toLocaleString('en-US');
+/** Format a score with thousands separators. */
+export const fmt = (n) => Math.floor(n).toLocaleString(locale());
 
 /** Escape text for safe insertion into HTML. */
 export function esc(s) {

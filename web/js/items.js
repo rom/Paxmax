@@ -4,6 +4,7 @@
 // game applies when it is eaten.
 
 import { TAU } from './util.js';
+import { N_ } from './i18n.js';
 
 function grad(ctx, x0, y0, r0, x1, y1, r1, stops) {
   const g = ctx.createRadialGradient(x0, y0, r0, x1, y1, r1);
@@ -78,7 +79,7 @@ function star(ctx, x, y, r1, r2, n = 5, rot = -Math.PI / 2) {
 
 export const ITEMS = [
   // ------------------------------------------------------------- fruits
-  { id: 'cherry', name: 'Cherries', kind: 'fruit', points: 100, weight: 10, minLevel: 1, color: '#ff3b4f', desc: '100 points',
+  { id: 'cherry', name: N_('Cherries'), kind: 'fruit', points: 100, weight: 10, minLevel: 1, color: '#ff3b4f', desc: N_('100 points'),
     draw(ctx) {
       ctx.strokeStyle = '#5a3';
       ctx.lineWidth = 0.05;
@@ -92,7 +93,7 @@ export const ITEMS = [
       shine(ctx, -0.22, 0.11, 0.05, 0.03);
       shine(ctx, 0.13, 0.14, 0.05, 0.03);
     } },
-  { id: 'strawberry', name: 'Strawberry', kind: 'fruit', points: 300, weight: 9, minLevel: 1, color: '#ff4060', desc: '300 points',
+  { id: 'strawberry', name: N_('Strawberry'), kind: 'fruit', points: 300, weight: 9, minLevel: 1, color: '#ff4060', desc: N_('300 points'),
     draw(ctx) {
       ctx.fillStyle = grad(ctx, -0.1, -0.1, 0.02, 0, 0.05, 0.42, [[0, '#ff8aa0'], [0.6, '#e8193c'], [1, '#8a0a1e']]);
       ctx.beginPath();
@@ -105,7 +106,7 @@ export const ITEMS = [
         { ctx.beginPath(); ctx.ellipse(x, y, 0.025, 0.035, 0, 0, TAU); ctx.fill(); }
       for (let i = 0; i < 5; i++) leaf(ctx, 0, -0.26, 0.2, -Math.PI / 2 + (i - 2) * 0.55, '#2fae3a');
     } },
-  { id: 'orange', name: 'Orange', kind: 'fruit', points: 500, weight: 8, minLevel: 1, color: '#ff9a1f', desc: '500 points',
+  { id: 'orange', name: N_('Orange'), kind: 'fruit', points: 500, weight: 8, minLevel: 1, color: '#ff9a1f', desc: N_('500 points'),
     draw(ctx) {
       ball(ctx, 0, 0.04, 0.36, '#ffd38a', '#ff8c00', '#a34a00');
       ctx.fillStyle = 'rgba(120,50,0,0.25)';
@@ -113,7 +114,7 @@ export const ITEMS = [
       leaf(ctx, 0.02, -0.3, 0.22, -0.5);
       shine(ctx, -0.14, -0.1, 0.08, 0.05);
     } },
-  { id: 'apple', name: 'Apple', kind: 'fruit', points: 700, weight: 7, minLevel: 2, color: '#ff3030', desc: '700 points',
+  { id: 'apple', name: N_('Apple'), kind: 'fruit', points: 700, weight: 7, minLevel: 2, color: '#ff3030', desc: N_('700 points'),
     draw(ctx) {
       ctx.fillStyle = grad(ctx, -0.12, -0.08, 0.03, 0, 0.05, 0.42, [[0, '#ff9a8a'], [0.55, '#e01e1e'], [1, '#6e0505']]);
       ctx.beginPath();
@@ -128,7 +129,7 @@ export const ITEMS = [
       leaf(ctx, 0.05, -0.34, 0.2, -0.4);
       shine(ctx, -0.18, -0.06, 0.07, 0.04);
     } },
-  { id: 'grapes', name: 'Grapes', kind: 'fruit', points: 1000, weight: 6, minLevel: 3, color: '#9b4dff', desc: '1000 points',
+  { id: 'grapes', name: N_('Grapes'), kind: 'fruit', points: 1000, weight: 6, minLevel: 3, color: '#9b4dff', desc: N_('1000 points'),
     draw(ctx) {
       const pts = [[-0.16, -0.16], [0, -0.18], [0.16, -0.16], [-0.09, 0], [0.08, 0], [-0.17, 0.01 + 0.01], [0.17, 0.02], [-0.06, 0.15], [0.07, 0.15], [0, 0.29]];
       for (const [x, y] of pts) ball(ctx, x, y + 0.04, 0.1, '#d9b0ff', '#7a2fd6', '#330a66');
@@ -136,7 +137,7 @@ export const ITEMS = [
       ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 0.04;
       ctx.beginPath(); ctx.moveTo(0, -0.18); ctx.lineTo(0, -0.38); ctx.stroke();
     } },
-  { id: 'watermelon', name: 'Watermelon', kind: 'fruit', points: 2000, weight: 4, minLevel: 4, color: '#ff4d6d', desc: '2000 points',
+  { id: 'watermelon', name: N_('Watermelon'), kind: 'fruit', points: 2000, weight: 4, minLevel: 4, color: '#ff4d6d', desc: N_('2000 points'),
     draw(ctx) {
       ctx.save(); ctx.translate(0, -0.08);
       ctx.fillStyle = '#1f8a3a';
@@ -149,7 +150,7 @@ export const ITEMS = [
       for (const [x, y] of [[-0.18, 0.08], [0, 0.18], [0.18, 0.08], [-0.08, 0.06], [0.09, 0.07]]) { ctx.beginPath(); ctx.ellipse(x, y, 0.025, 0.04, 0, 0, TAU); ctx.fill(); }
       ctx.restore();
     } },
-  { id: 'pineapple', name: 'Pineapple', kind: 'fruit', points: 3000, weight: 3, minLevel: 5, color: '#ffc928', desc: '3000 points',
+  { id: 'pineapple', name: N_('Pineapple'), kind: 'fruit', points: 3000, weight: 3, minLevel: 5, color: '#ffc928', desc: N_('3000 points'),
     draw(ctx) {
       for (let i = 0; i < 5; i++) leaf(ctx, 0, -0.14, 0.28, -Math.PI / 2 + (i - 2) * 0.35, i % 2 ? '#2b9b38' : '#45c44f');
       ctx.fillStyle = grad(ctx, -0.08, 0, 0.02, 0, 0.1, 0.32, [[0, '#ffe98a'], [0.6, '#f2b01e'], [1, '#9a6200']]);
@@ -162,7 +163,7 @@ export const ITEMS = [
       }
       ctx.restore();
     } },
-  { id: 'goldpear', name: 'Golden Pear', kind: 'fruit', points: 5000, weight: 1, minLevel: 6, color: '#ffe066', desc: '5000 points. Rare!',
+  { id: 'goldpear', name: N_('Golden Pear'), kind: 'fruit', points: 5000, weight: 1, minLevel: 6, color: '#ffe066', desc: N_('5000 points. Rare!'),
     draw(ctx) {
       ctx.fillStyle = grad(ctx, -0.1, -0.05, 0.02, 0, 0.1, 0.4, [[0, '#fffbe0'], [0.45, '#ffd700'], [1, '#9a6a00']]);
       ctx.beginPath();
@@ -177,7 +178,7 @@ export const ITEMS = [
       ctx.fillStyle = '#fff';
       star(ctx, 0.2, -0.2, 0.07, 0.025, 4); ctx.fill();
     } },
-  { id: 'banana', name: 'Banana', kind: 'fruit', points: 200, weight: 6, minLevel: 1, color: '#ffe135', effect: 'speed', duration: 8, desc: 'Speed boost for 8 seconds',
+  { id: 'banana', name: N_('Banana'), kind: 'fruit', points: 200, weight: 6, minLevel: 1, color: '#ffe135', effect: 'speed', duration: 8, desc: N_('Speed boost for 8 seconds'),
     draw(ctx) {
       ctx.fillStyle = grad(ctx, 0, -0.1, 0.05, 0, 0, 0.45, [[0, '#fff6a0'], [0.7, '#ffd60a'], [1, '#b08a00']]);
       ctx.beginPath();
@@ -189,7 +190,7 @@ export const ITEMS = [
       ctx.beginPath(); ctx.arc(-0.33, -0.23, 0.04, 0, TAU); ctx.fill();
       ctx.beginPath(); ctx.arc(0.36, 0.12, 0.025, 0, TAU); ctx.fill();
     } },
-  { id: 'lemon', name: 'Sour Lemon', kind: 'fruit', points: 250, weight: 5, minLevel: 2, color: '#fff44f', effect: 'slow', duration: 8, desc: 'Enemies move at half speed for 8 seconds',
+  { id: 'lemon', name: N_('Sour Lemon'), kind: 'fruit', points: 250, weight: 5, minLevel: 2, color: '#fff44f', effect: 'slow', duration: 8, desc: N_('Enemies move at half speed for 8 seconds'),
     draw(ctx) {
       ctx.save(); ctx.rotate(-0.4);
       ctx.fillStyle = grad(ctx, -0.1, -0.08, 0.02, 0, 0, 0.4, [[0, '#ffffc8'], [0.6, '#f7e017'], [1, '#a38f00']]);
@@ -199,7 +200,7 @@ export const ITEMS = [
       leaf(ctx, 0.15, -0.2, 0.18, -0.9);
       shine(ctx, -0.1, -0.08, 0.08, 0.04);
     } },
-  { id: 'chili', name: 'Fire Chili', kind: 'fruit', points: 400, weight: 3, minLevel: 4, color: '#ff2a00', effect: 'speed', duration: 12, desc: 'Big speed boost for 12 seconds',
+  { id: 'chili', name: N_('Fire Chili'), kind: 'fruit', points: 400, weight: 3, minLevel: 4, color: '#ff2a00', effect: 'speed', duration: 12, desc: N_('Big speed boost for 12 seconds'),
     draw(ctx) {
       ctx.fillStyle = grad(ctx, -0.1, -0.1, 0.02, 0, 0, 0.45, [[0, '#ff9a7a'], [0.5, '#ff2200'], [1, '#7a0a00']]);
       ctx.beginPath();
@@ -215,7 +216,7 @@ export const ITEMS = [
     } },
 
   // ------------------------------------------------------------- candy
-  { id: 'heart', name: 'Heart Candy', kind: 'candy', points: 100, weight: 6, minLevel: 1, color: '#ff4f8b', effect: 'heal', desc: 'Restores one heart of health',
+  { id: 'heart', name: N_('Heart Candy'), kind: 'candy', points: 100, weight: 6, minLevel: 1, color: '#ff4f8b', effect: 'heal', desc: N_('Restores one heart of health'),
     draw(ctx) {
       ctx.fillStyle = grad(ctx, -0.12, -0.15, 0.02, 0, 0, 0.45, [[0, '#ffc2d6'], [0.5, '#ff2f6e'], [1, '#8a0033']]);
       ctx.beginPath();
@@ -225,7 +226,7 @@ export const ITEMS = [
       ctx.fill();
       shine(ctx, -0.16, -0.12, 0.08, 0.05);
     } },
-  { id: 'lollipop', name: 'Star Lollipop', kind: 'candy', points: 500, weight: 2, minLevel: 3, color: '#ff66ff', effect: 'star', duration: 8, desc: 'Invincible rainbow mode: smash any enemy for 8 seconds',
+  { id: 'lollipop', name: N_('Star Lollipop'), kind: 'candy', points: 500, weight: 2, minLevel: 3, color: '#ff66ff', effect: 'star', duration: 8, desc: N_('Invincible rainbow mode: smash any enemy for 8 seconds'),
     draw(ctx, t = 0) {
       ctx.strokeStyle = '#f5f5f5'; ctx.lineWidth = 0.07;
       ctx.beginPath(); ctx.moveTo(0, 0.05); ctx.lineTo(0, 0.44); ctx.stroke();
@@ -240,7 +241,7 @@ export const ITEMS = [
       ctx.restore();
       shine(ctx, -0.12, -0.22, 0.07, 0.04, 0.6);
     } },
-  { id: 'candycane', name: 'Candy Cane', kind: 'candy', points: 300, weight: 4, minLevel: 2, color: '#ff3355', effect: 'magnet', duration: 10, desc: 'Dot magnet for 10 seconds',
+  { id: 'candycane', name: N_('Candy Cane'), kind: 'candy', points: 300, weight: 4, minLevel: 2, color: '#ff3355', effect: 'magnet', duration: 10, desc: N_('Dot magnet for 10 seconds'),
     draw(ctx) {
       const path = () => { ctx.beginPath(); ctx.moveTo(0.05, 0.4); ctx.lineTo(0.05, -0.12); ctx.arc(-0.08, -0.12, 0.13, 0, Math.PI, true); };
       ctx.lineCap = 'round';
@@ -248,7 +249,7 @@ export const ITEMS = [
       ctx.setLineDash([0.07, 0.07]); ctx.strokeStyle = '#e8102e'; path(); ctx.stroke();
       ctx.setLineDash([]);
     } },
-  { id: 'gumdrop', name: 'Shield Gumdrop', kind: 'candy', points: 300, weight: 4, minLevel: 2, color: '#3be3ff', effect: 'shield', desc: 'A bubble shield that absorbs one hit',
+  { id: 'gumdrop', name: N_('Shield Gumdrop'), kind: 'candy', points: 300, weight: 4, minLevel: 2, color: '#3be3ff', effect: 'shield', desc: N_('A bubble shield that absorbs one hit'),
     draw(ctx) {
       ctx.fillStyle = grad(ctx, -0.1, -0.15, 0.02, 0, 0, 0.42, [[0, '#d6fbff'], [0.5, '#21c6ff'], [1, '#00507a']]);
       ctx.beginPath(); ctx.moveTo(-0.34, 0.3); ctx.quadraticCurveTo(-0.38, -0.36, 0, -0.36); ctx.quadraticCurveTo(0.38, -0.36, 0.34, 0.3); ctx.closePath(); ctx.fill();
@@ -256,7 +257,7 @@ export const ITEMS = [
       for (let i = 0; i < 14; i++) { const a = i * 2.1; ctx.fillRect(Math.cos(a) * 0.22 - 0.015, Math.sin(a) * 0.2 - 0.015, 0.03, 0.03); }
       shine(ctx, -0.14, -0.18, 0.07, 0.04);
     } },
-  { id: 'peppermint', name: 'Ice Peppermint', kind: 'candy', points: 400, weight: 3, minLevel: 3, color: '#ff5d73', effect: 'freeze', duration: 5, desc: 'Freezes every enemy for 5 seconds',
+  { id: 'peppermint', name: N_('Ice Peppermint'), kind: 'candy', points: 400, weight: 3, minLevel: 3, color: '#ff5d73', effect: 'freeze', duration: 5, desc: N_('Freezes every enemy for 5 seconds'),
     draw(ctx, t = 0) {
       wrapperEnds(ctx, 'rgba(220,240,255,0.85)');
       ctx.save(); ctx.rotate(t);
@@ -266,7 +267,7 @@ export const ITEMS = [
       ctx.restore();
       shine(ctx, -0.08, -0.1, 0.06, 0.035);
     } },
-  { id: 'chocolate', name: 'Chocolate Bar', kind: 'candy', points: 300, weight: 4, minLevel: 2, color: '#7b3f00', effect: 'double', duration: 15, desc: 'Double points for 15 seconds',
+  { id: 'chocolate', name: N_('Chocolate Bar'), kind: 'candy', points: 300, weight: 4, minLevel: 2, color: '#7b3f00', effect: 'double', duration: 15, desc: N_('Double points for 15 seconds'),
     draw(ctx) {
       ctx.fillStyle = '#c0c4cc';
       ctx.fillRect(-0.3, 0.02, 0.6, 0.3);
@@ -280,7 +281,7 @@ export const ITEMS = [
       for (let x = -0.14; x <= 0.15; x += 0.14) { ctx.beginPath(); ctx.moveTo(x, -0.34); ctx.lineTo(x, 0.04); ctx.stroke(); }
       ctx.beginPath(); ctx.moveTo(-0.28, -0.15); ctx.lineTo(0.28, -0.15); ctx.stroke();
     } },
-  { id: 'bonbon', name: 'Bomb Bonbon', kind: 'candy', points: 500, weight: 2, minLevel: 5, color: '#ff8a00', effect: 'bomb', desc: 'Blasts every enemy back to its lair',
+  { id: 'bonbon', name: N_('Bomb Bonbon'), kind: 'candy', points: 500, weight: 2, minLevel: 5, color: '#ff8a00', effect: 'bomb', desc: N_('Blasts every enemy back to its lair'),
     draw(ctx, t = 0) {
       ball(ctx, 0, 0.06, 0.3, '#888', '#2a2a2a', '#000');
       ctx.fillStyle = '#ff4fa3';
@@ -291,7 +292,7 @@ export const ITEMS = [
       star(ctx, 0.33, -0.33, 0.1, 0.04, 6); ctx.fill();
       shine(ctx, -0.12, -0.06, 0.07, 0.04, 0.5);
     } },
-  { id: 'cottoncandy', name: 'Cotton Candy', kind: 'candy', points: 250, weight: 4, minLevel: 3, color: '#ffa6e0', effect: 'repel', duration: 8, desc: 'Enemies flee from you for 8 seconds',
+  { id: 'cottoncandy', name: N_('Cotton Candy'), kind: 'candy', points: 250, weight: 4, minLevel: 3, color: '#ffa6e0', effect: 'repel', duration: 8, desc: N_('Enemies flee from you for 8 seconds'),
     draw(ctx) {
       ctx.fillStyle = '#f2e6d0';
       ctx.beginPath(); ctx.moveTo(-0.05, 0.42); ctx.lineTo(0.05, 0.42); ctx.lineTo(0.02, 0); ctx.lineTo(-0.02, 0); ctx.fill();
@@ -300,14 +301,14 @@ export const ITEMS = [
     } },
 
   // ------------------------------------------------------------- cookies
-  { id: 'chipcookie', name: 'Choc-Chip Cookie', kind: 'cookie', points: 500, weight: 6, minLevel: 1, color: '#c8873f', effect: 'heal', desc: '500 points and one heart of health',
+  { id: 'chipcookie', name: N_('Choc-Chip Cookie'), kind: 'cookie', points: 500, weight: 6, minLevel: 1, color: '#c8873f', effect: 'heal', desc: N_('500 points and one heart of health'),
     draw(ctx) {
       cookieBase(ctx, 0.36, '#e8b878', '#8a5420');
       ctx.fillStyle = '#3a1a08';
       for (const [x, y] of [[-0.15, -0.12], [0.1, -0.18], [0.18, 0.06], [-0.05, 0.05], [-0.18, 0.14], [0.06, 0.2], [0.0, -0.02 - 0.1]])
         { ctx.beginPath(); ctx.ellipse(x, y, 0.045, 0.035, x * 4, 0, TAU); ctx.fill(); }
     } },
-  { id: 'goldcookie', name: 'Golden Cookie', kind: 'cookie', points: 1000, weight: 1.2, minLevel: 2, color: '#ffd700', effect: 'life', desc: 'Extra life!',
+  { id: 'goldcookie', name: N_('Golden Cookie'), kind: 'cookie', points: 1000, weight: 1.2, minLevel: 2, color: '#ffd700', effect: 'life', desc: N_('Extra life!'),
     draw(ctx, t = 0) {
       cookieBase(ctx, 0.36, '#fff4b0', '#c99700');
       ctx.fillStyle = '#7a5600'; ctx.font = 'bold 0.2px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -315,7 +316,7 @@ export const ITEMS = [
       ctx.fillStyle = `rgba(255,255,255,${0.5 + 0.5 * Math.sin(t * 6)})`;
       star(ctx, 0.24, -0.24, 0.09, 0.03, 4); ctx.fill();
     } },
-  { id: 'fortune', name: 'Fortune Cookie', kind: 'cookie', points: 300, weight: 3, minLevel: 2, color: '#f0c070', effect: 'fortune', desc: 'A random power… what will fate bring?',
+  { id: 'fortune', name: N_('Fortune Cookie'), kind: 'cookie', points: 300, weight: 3, minLevel: 2, color: '#f0c070', effect: 'fortune', desc: N_('A random power… what will fate bring?'),
     draw(ctx) {
       ctx.fillStyle = grad(ctx, -0.05, -0.1, 0.02, 0, 0, 0.42, [[0, '#ffe3a8'], [0.7, '#e3a548'], [1, '#9a6018']]);
       ctx.beginPath();
@@ -329,7 +330,7 @@ export const ITEMS = [
       ctx.fillRect(0.02, 0.12, 0.28, 0.07);
       ctx.fillStyle = '#d33'; ctx.fillRect(0.08, 0.145, 0.14, 0.015);
     } },
-  { id: 'donut', name: 'Vacuum Donut', kind: 'cookie', points: 400, weight: 4, minLevel: 2, color: '#ff7eb6', effect: 'vacuum', desc: 'Slurps up every dot nearby',
+  { id: 'donut', name: N_('Vacuum Donut'), kind: 'cookie', points: 400, weight: 4, minLevel: 2, color: '#ff7eb6', effect: 'vacuum', desc: N_('Slurps up every dot nearby'),
     draw(ctx) {
       ctx.fillStyle = grad(ctx, 0, 0, 0.1, 0, 0, 0.4, [[0, '#f0c080'], [1, '#a8642a']]);
       ctx.beginPath(); ctx.arc(0, 0, 0.38, 0, TAU); ctx.arc(0, 0, 0.12, 0, TAU, true); ctx.fill();
@@ -345,7 +346,7 @@ export const ITEMS = [
         ctx.beginPath(); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a) * r + 0.04 * Math.cos(i), Math.sin(a) * r + 0.04 * Math.sin(i)); ctx.stroke();
       }
     } },
-  { id: 'cupcake', name: 'Cupcake', kind: 'cookie', points: 1500, weight: 2, minLevel: 4, color: '#ff9ed2', effect: 'fullheal', desc: '1500 points and full health',
+  { id: 'cupcake', name: N_('Cupcake'), kind: 'cookie', points: 1500, weight: 2, minLevel: 4, color: '#ff9ed2', effect: 'fullheal', desc: N_('1500 points and full health'),
     draw(ctx) {
       ctx.fillStyle = '#5ec8ff';
       ctx.beginPath(); ctx.moveTo(-0.26, 0.02); ctx.lineTo(0.26, 0.02); ctx.lineTo(0.18, 0.4); ctx.lineTo(-0.18, 0.4); ctx.closePath(); ctx.fill();
@@ -354,7 +355,7 @@ export const ITEMS = [
       for (const [x, y, r] of [[-0.16, -0.02, 0.14], [0.16, -0.02, 0.14], [0, -0.1, 0.17], [0, -0.26, 0.1]]) ball(ctx, x, y, r, '#fff', '#ffb3d9', '#e076aa');
       ball(ctx, 0.02, -0.38, 0.06, '#ff9a9a', '#e0102e', '#800');
     } },
-  { id: 'gingerbread', name: 'Gingerbread Decoy', kind: 'cookie', points: 300, weight: 3, minLevel: 3, color: '#b5651d', effect: 'decoy', duration: 8, desc: 'Leaves a decoy that enemies chase for 8 seconds',
+  { id: 'gingerbread', name: N_('Gingerbread Decoy'), kind: 'cookie', points: 300, weight: 3, minLevel: 3, color: '#b5651d', effect: 'decoy', duration: 8, desc: N_('Leaves a decoy that enemies chase for 8 seconds'),
     draw(ctx) {
       ctx.fillStyle = grad(ctx, -0.05, -0.1, 0.02, 0, 0, 0.45, [[0, '#d88a44'], [1, '#7a3e10']]);
       ctx.beginPath(); ctx.arc(0, -0.24, 0.13, 0, TAU); ctx.fill();
@@ -367,7 +368,7 @@ export const ITEMS = [
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.025;
       ctx.beginPath(); ctx.arc(0, -0.22, 0.06, 0.4, Math.PI - 0.4); ctx.stroke();
     } },
-  { id: 'starcookie', name: 'Star Cookie', kind: 'cookie', points: 500, weight: 3, minLevel: 2, color: '#ffe95c', effect: 'power', desc: 'Works like a power orb: enemies become edible',
+  { id: 'starcookie', name: N_('Star Cookie'), kind: 'cookie', points: 500, weight: 3, minLevel: 2, color: '#ffe95c', effect: 'power', desc: N_('Works like a power orb: enemies become edible'),
     draw(ctx, t = 0) {
       ctx.save(); ctx.rotate(Math.sin(t * 2) * 0.2);
       ctx.fillStyle = grad(ctx, -0.1, -0.1, 0.02, 0, 0, 0.45, [[0, '#fff7c0'], [0.6, '#f5c542'], [1, '#a37400']]);
@@ -376,7 +377,7 @@ export const ITEMS = [
       star(ctx, 0, 0.02, 0.3, 0.14); ctx.stroke(); ctx.setLineDash([]);
       ctx.restore();
     } },
-  { id: 'macaron', name: 'Time Macaron', kind: 'cookie', points: 600, weight: 2, minLevel: 6, color: '#b9a7ff', effect: 'timeslow', duration: 10, desc: 'Slows down time for everyone but you for 10 seconds',
+  { id: 'macaron', name: N_('Time Macaron'), kind: 'cookie', points: 600, weight: 2, minLevel: 6, color: '#b9a7ff', effect: 'timeslow', duration: 10, desc: N_('Slows down time for everyone but you for 10 seconds'),
     draw(ctx) {
       ball(ctx, 0, -0.12, 0.3, '#f0e8ff', '#b9a7ff', '#6a50c8');
       ctx.fillStyle = '#fff8e8'; ctx.fillRect(-0.28, -0.02, 0.56, 0.08);
@@ -393,16 +394,16 @@ export const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 
 /** Effects a fortune cookie can roll, with their fortunes. */
 export const FORTUNES = [
-  ['speed', 'Swift feet carry you far.'],
-  ['magnet', 'Good things come to you.'],
-  ['shield', 'You are protected today.'],
-  ['freeze', 'Your enemies stand still.'],
-  ['double', 'Fortune doubles your rewards.'],
-  ['star', 'You shine like a star!'],
-  ['vacuum', 'Clear the path ahead.'],
-  ['heal', 'Rest and be well.'],
-  ['bomb', 'Trouble scatters before you.'],
-  ['life', 'A second chance awaits.'],
+  ['speed', N_('Swift feet carry you far.')],
+  ['magnet', N_('Good things come to you.')],
+  ['shield', N_('You are protected today.')],
+  ['freeze', N_('Your enemies stand still.')],
+  ['double', N_('Fortune doubles your rewards.')],
+  ['star', N_('You shine like a star!')],
+  ['vacuum', N_('Clear the path ahead.')],
+  ['heal', N_('Rest and be well.')],
+  ['bomb', N_('Trouble scatters before you.')],
+  ['life', N_('A second chance awaits.')],
 ];
 
 /** Picks an item suitable for level n using spawn weights. */
