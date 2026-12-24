@@ -10,9 +10,12 @@ import { Renderer } from './render.js';
 import { Game } from './game.js';
 import { UI } from './ui.js';
 import { TITLE_SONG } from './levels.js';
+import { t, pickLang, setLang } from './i18n.js';
+import { mountFlags, showFlags } from './flags.js';
 
 class App {
   async init() {
+    setLang(pickLang(loadSettings().lang)); // before the page is filled in
     try {
       this.config = await api.config();
     } catch {
@@ -20,6 +23,10 @@ class App {
     }
     this.settings = loadSettings(this.config);
     if (!this.config.difficulties[this.settings.difficulty]) this.settings.difficulty = this.config.defaultDifficulty;
+    mountFlags((code) => {
+      this.settings.lang = code;
+      saveSettings(this.settings);
+    });
     this.audio = new AudioEngine();
     this.input = new Input(this.settings);
     this.particles = new Particles();
@@ -77,6 +84,7 @@ class App {
     const touch = matchMedia('(pointer: coarse)').matches;
     const on = this.settings.touchControls === 'on' || (this.settings.touchControls === 'auto' && touch);
     this.touchOn = on;
+    showFlags(this.mode !== 'playing');
     document.getElementById('touchpad').classList.toggle('hidden', !(on && this.mode === 'playing'));
     this.updateInsets();
   }
@@ -120,7 +128,7 @@ class App {
       else if (this.mode === 'paused' && this.ui.current === 'pause') this.resume();
       else if (this.mode === 'menu' && this.ui.current !== 'menu') this.ui.back();
     });
-    inp.on('mute', () => this.ui.toast(this.audio.toggleMute() ? '🔇 Muted' : '🔊 Sound on'));
+    inp.on('mute', () => this.ui.toast(this.audio.toggleMute() ? '🔇 ' + t('Muted') : '🔊 ' + t('Sound on')));
     inp.on('fullscreen', () => this.toggleFullscreen());
     inp.on('confirm', () => {
       if (this.mode === 'menu' && this.ui.current === 'menu') document.getElementById('btn-play').click();
@@ -244,5 +252,5 @@ class App {
 
 new App().init().catch((err) => {
   console.error(err);
-  document.body.insertAdjacentHTML('beforeend', '<p class="noscript">Failed to start: ' + String(err.message).replace(/</g, '&lt;') + '</p>');
+  document.body.insertAdjacentHTML('beforeend', '<p class="noscript">' + t('Failed to start: {error}', { error: String(err.message).replace(/</g, '&lt;') }) + '</p>');
 });

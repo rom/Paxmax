@@ -20,6 +20,7 @@ kinds of monsters along the way.
 * Top 10 high-score table per difficulty, checked against signed game sessions
 * Responsive: plays on phones and tablets in portrait or landscape, as well as on desktops
 * Rebindable keys, gamepad and touch controls, colour themes and graphics options
+* English and Swedish: follows the browser, or pick a flag in the top right corner
 * Single static binary with the client embedded; everything is configurable from the command line, a YAML file or environment variables
 * Linux hardening: Landlock, seccomp-bpf, capability dropping, `no_new_privs`, a hardened systemd unit, SELinux and AppArmor policies
 
@@ -82,7 +83,7 @@ make dev
 
 `make dev` serves `web/` from disk, so a browser reload picks up client
 changes. `make check` runs `go vet`, the Go tests, a JavaScript syntax
-check and the maze validator. `make simulate` runs a headless bot through
+check, the translation check and the maze validator. `make simulate` runs a headless bot through
 the first levels on every difficulty.
 
 Requires Go ≥ 1.24 and, for the JS checks, Node.js ≥ 18. The browser

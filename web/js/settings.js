@@ -1,15 +1,17 @@
 // Player settings, persisted in localStorage.
 
+import { N_, t } from './i18n.js';
+
 const KEY = 'paxmax.settings.v1';
 
 export const ACTIONS = {
-  up: 'Move up',
-  down: 'Move down',
-  left: 'Move left',
-  right: 'Move right',
-  pause: 'Pause / menu',
-  mute: 'Mute sound',
-  fullscreen: 'Fullscreen',
+  up: N_('Move up'),
+  down: N_('Move down'),
+  left: N_('Move left'),
+  right: N_('Move right'),
+  pause: N_('Pause / menu'),
+  mute: N_('Mute sound'),
+  fullscreen: N_('Fullscreen'),
 };
 
 export const DEFAULT_KEYS = {
@@ -24,12 +26,12 @@ export const DEFAULT_KEYS = {
 
 // UI colour themes (CSS custom properties on <html>).
 export const UI_THEMES = {
-  neon: { label: 'Neon Night', vars: { '--bg': '#05040f', '--panel': 'rgba(18,14,44,0.82)', '--fg': '#eef0ff', '--muted': '#9aa0d0', '--accent': '#5ef1ff', '--accent2': '#ff4fd8', '--good': '#5dff9b', '--warn': '#ffd23f' } },
-  synthwave: { label: 'Synthwave', vars: { '--bg': '#12021f', '--panel': 'rgba(40,6,58,0.84)', '--fg': '#ffe9ff', '--muted': '#c79ad8', '--accent': '#ff6ad5', '--accent2': '#ffb86b', '--good': '#7dffd0', '--warn': '#fff36b' } },
-  retro: { label: 'Arcade Retro', vars: { '--bg': '#000000', '--panel': 'rgba(0,0,0,0.88)', '--fg': '#ffffff', '--muted': '#a0a0a0', '--accent': '#ffd800', '--accent2': '#ff2020', '--good': '#20ff40', '--warn': '#ffb000' } },
-  ocean: { label: 'Ocean Breeze', vars: { '--bg': '#021420', '--panel': 'rgba(4,36,56,0.84)', '--fg': '#e6fbff', '--muted': '#88b8c8', '--accent': '#3df5d0', '--accent2': '#5aa8ff', '--good': '#7dff9b', '--warn': '#ffd36b' } },
-  candy: { label: 'Candy Pop', vars: { '--bg': '#2a0a2a', '--panel': 'rgba(70,16,64,0.84)', '--fg': '#fff0fb', '--muted': '#e0a8d0', '--accent': '#ff8ad8', '--accent2': '#8ae8ff', '--good': '#a8ff8a', '--warn': '#ffe066' } },
-  contrast: { label: 'High Contrast', vars: { '--bg': '#000000', '--panel': 'rgba(0,0,0,0.95)', '--fg': '#ffffff', '--muted': '#ffffff', '--accent': '#ffff00', '--accent2': '#00ffff', '--good': '#00ff00', '--warn': '#ffff00' } },
+  neon: { label: N_('Neon Night'), vars: { '--bg': '#05040f', '--panel': 'rgba(18,14,44,0.82)', '--fg': '#eef0ff', '--muted': '#9aa0d0', '--accent': '#5ef1ff', '--accent2': '#ff4fd8', '--good': '#5dff9b', '--warn': '#ffd23f' } },
+  synthwave: { label: N_('Synthwave'), vars: { '--bg': '#12021f', '--panel': 'rgba(40,6,58,0.84)', '--fg': '#ffe9ff', '--muted': '#c79ad8', '--accent': '#ff6ad5', '--accent2': '#ffb86b', '--good': '#7dffd0', '--warn': '#fff36b' } },
+  retro: { label: N_('Arcade Retro'), vars: { '--bg': '#000000', '--panel': 'rgba(0,0,0,0.88)', '--fg': '#ffffff', '--muted': '#a0a0a0', '--accent': '#ffd800', '--accent2': '#ff2020', '--good': '#20ff40', '--warn': '#ffb000' } },
+  ocean: { label: N_('Ocean Breeze'), vars: { '--bg': '#021420', '--panel': 'rgba(4,36,56,0.84)', '--fg': '#e6fbff', '--muted': '#88b8c8', '--accent': '#3df5d0', '--accent2': '#5aa8ff', '--good': '#7dff9b', '--warn': '#ffd36b' } },
+  candy: { label: N_('Candy Pop'), vars: { '--bg': '#2a0a2a', '--panel': 'rgba(70,16,64,0.84)', '--fg': '#fff0fb', '--muted': '#e0a8d0', '--accent': '#ff8ad8', '--accent2': '#8ae8ff', '--good': '#a8ff8a', '--warn': '#ffe066' } },
+  contrast: { label: N_('High Contrast'), vars: { '--bg': '#000000', '--panel': 'rgba(0,0,0,0.95)', '--fg': '#ffffff', '--muted': '#ffffff', '--accent': '#ffff00', '--accent2': '#00ffff', '--good': '#00ff00', '--warn': '#ffff00' } },
 };
 
 export const DEFAULTS = {
@@ -54,6 +56,7 @@ export const DEFAULTS = {
   playerName: '',
   levelReached: {}, // per difficulty
   seenHelp: false,
+  lang: '', // en | sv | '' = as the browser
 };
 
 function clone(o) {
@@ -92,7 +95,7 @@ export function applyUiTheme(name) {
 /** Human-friendly key label for a KeyboardEvent.code. */
 export function keyLabel(code) {
   if (!code) return '—';
-  const map = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Space', Escape: 'Esc', Enter: 'Enter', Backspace: '⌫', Tab: 'Tab' };
+  const map = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: t('Space'), Escape: 'Esc', Enter: 'Enter', Backspace: '⌫', Tab: 'Tab' };
   if (map[code]) return map[code];
   return code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
 }

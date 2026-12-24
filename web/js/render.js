@@ -8,6 +8,7 @@ import { ITEM_BY_ID, itemSprite, ANIMATED } from './items.js';
 import { DRAWERS, GHOST_PALETTES, drawPlayer, setGlowScale } from './sprites.js';
 import { EFFECT_INFO } from './game.js';
 import { TAU, rgba, shade, rand, fmt, ease, hsl, clamp } from './util.js';
+import { t as tr } from './i18n.js'; // t is the time in this file
 
 export const FONT = "'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif";
 
@@ -718,14 +719,14 @@ export class Renderer {
     const score = fmt(game.displayScore);
     const high = fmt(Math.max(this.highScore, game.score));
     const levelBlock = (cx, y) => {
-      label(`LEVEL ${game.levelNumber}`, cx, y, 'center');
+      label(tr('LEVEL {n}', { n: game.levelNumber }), cx, y, 'center');
       ctx.textAlign = 'center';
       ctx.font = `800 ${Math.round(ts * 0.7)}px ${FONT}`;
       ctx.fillStyle = theme.wallHi;
-      ctx.fillText(game.level.name.toUpperCase(), cx, y + ts * 0.7);
+      ctx.fillText(tr(game.level.name).toUpperCase(), cx, y + ts * 0.7);
       ctx.font = `600 ${Math.round(ts * 0.45)}px ${FONT}`;
       ctx.fillStyle = rgba('#ffffff', 0.55);
-      ctx.fillText(game.diff.label, cx, y + ts * 1.45);
+      ctx.fillText(tr(game.diff.label), cx, y + ts * 1.45);
     };
     // lives as rows of little Paxes; x0 is the centre of the first icon
     const lives = (x0, y, perRow, centered) => {
@@ -767,20 +768,20 @@ export class Renderer {
       let y = L.oy;
       levelBlock(L.cl, y);
       y += ts * 2.6;
-      label('SCORE', L.cl, y, 'center');
+      label(tr('SCORE'), L.cl, y, 'center');
       value(score, L.cl, y + ts * 0.6, 'center');
       lives(L.cl, y + ts * 2.35, per, true);
       y = L.oy;
-      label('HIGH SCORE', L.cr, y, 'center');
+      label(tr('HIGH SCORE'), L.cr, y, 'center');
       value(high, L.cr, y + ts * 0.6, 'center', '#ffe9b0');
       hearts(L.cr, y + ts * 2.35, true);
       effX = L.cr;
       effY = y + ts * 3.75;
     } else {
       const top = L.oy - ts * 2.2;
-      label('SCORE', L.hx0, top, 'left');
+      label(tr('SCORE'), L.hx0, top, 'left');
       value(score, L.hx0, top + ts * 0.6, 'left');
-      label('HIGH SCORE', L.hx1, top, 'right');
+      label(tr('HIGH SCORE'), L.hx1, top, 'right');
       value(high, L.hx1, top + ts * 0.6, 'right', '#ffe9b0');
       levelBlock((L.hx0 + L.hx1) / 2, top);
       // bottom bar: lives, effects, health
@@ -878,21 +879,21 @@ export class Renderer {
       const appear = (total - game.stateTime) * 3;
       const lines = [];
       if (total > 2) {
-        lines.push({ text: `LEVEL ${game.levelNumber}`, size: 1.6, color: theme.accent, gap: 1.3 });
-        lines.push({ text: game.level.name, size: 1.0, color: '#ffffff', gap: 1.0 });
-        lines.push({ text: game.level.intro, size: 0.5, weight: 600, color: rgba('#ffffff', 0.8), gap: 1.2 });
+        lines.push({ text: tr('LEVEL {n}', { n: game.levelNumber }), size: 1.6, color: theme.accent, gap: 1.3 });
+        lines.push({ text: tr(game.level.name), size: 1.0, color: '#ffffff', gap: 1.0 });
+        lines.push({ text: tr(game.level.intro), size: 0.5, weight: 600, color: rgba('#ffffff', 0.8), gap: 1.2 });
       }
-      lines.push({ text: 'READY!', size: 1.1, color: '#ffe14a', glow: '#ff9a1f' });
+      lines.push({ text: tr('READY!'), size: 1.1, color: '#ffe14a', glow: '#ff9a1f' });
       this.banner(cx, L.oy + (h.y1 + 3.5) * ts, lines, theme, t, appear);
     } else if (game.state === 'clear') {
       const appear = (3.4 - game.stateTime) * 3;
       this.banner(cx, L.oy + L.mh / 2, [
-        { text: 'LEVEL CLEAR!', size: 1.6, color: '#5dff9b', glow: '#00ff88', gap: 1.4 },
-        { text: `Health bonus  ${fmt(game.clearBonus.health)}`, size: 0.6, weight: 700, gap: 0.8 },
-        { text: `Time bonus  ${fmt(game.clearBonus.time)}`, size: 0.6, weight: 700 },
+        { text: tr('LEVEL CLEAR!'), size: 1.6, color: '#5dff9b', glow: '#00ff88', gap: 1.4 },
+        { text: tr('Health bonus  {n}', { n: fmt(game.clearBonus.health) }), size: 0.6, weight: 700, gap: 0.8 },
+        { text: tr('Time bonus  {n}', { n: fmt(game.clearBonus.time) }), size: 0.6, weight: 700 },
       ], theme, t, appear);
     } else if (game.state === 'gameover' && !game.overShown) {
-      this.banner(cx, L.oy + (h.y1 + 3.5) * ts, [{ text: 'GAME OVER', size: 1.4, color: '#ff3b5c', glow: '#ff0040' }], theme, t, 1);
+      this.banner(cx, L.oy + (h.y1 + 3.5) * ts, [{ text: tr('GAME OVER'), size: 1.4, color: '#ff3b5c', glow: '#ff0040' }], theme, t, 1);
     }
     if (game.paused) {
       const { ctx } = this;

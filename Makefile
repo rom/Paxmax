@@ -32,6 +32,7 @@ vet:
 
 js-check:
 	@for f in web/js/*.js; do node --check $$f || exit 1; done
+	node --test tools/i18n.test.mjs
 	node tools/mazecheck.mjs
 
 # Headless bot playthrough of N levels on every difficulty.

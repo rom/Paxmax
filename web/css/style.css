@@ -465,3 +465,13 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: v
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Keep the corner of the language flags (flags.css) free: narrow screens
+   start below them, short ones leave room beside them. */
+@media (max-width: 940px) and (min-height: 461px) {
+  #ui { top: calc(48px + env(safe-area-inset-top, 0px)); }
+  .screen { padding-top: 4px; }
+}
+@media (max-width: 940px) and (max-height: 460px) {
+  .panel.wide { width: calc(100vw - 184px); }
+}

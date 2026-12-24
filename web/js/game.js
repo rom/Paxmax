@@ -7,6 +7,7 @@ import { getLevel } from './levels.js';
 import { Player, Enemy } from './entities.js';
 import { pickItem, levelFruit, FORTUNES, ITEM_BY_ID } from './items.js';
 import { rand, dist2, clamp } from './util.js';
+import { t } from './i18n.js';
 
 const PLAYER_BASE_SPEED = 6.6; // tiles per second
 const ENEMY_BASE_SPEED = 6.3;
@@ -171,7 +172,7 @@ export class Game {
       this.nextLifeAt += this.config.extraLifeEvery;
       this.lives++;
       this.audio.play('extraLife');
-      this.particles.text(this.player.x, this.player.y - 1, '1UP!', '#5dff9b', { size: 1.1, life: 1.6 });
+      this.particles.text(this.player.x, this.player.y - 1, t('1UP!'), '#5dff9b', { size: 1.1, life: 1.6 });
     }
     return pts;
   }
@@ -368,7 +369,7 @@ export class Game {
   collect(it) {
     const item = it.item;
     this.stats.items++;
-    const label = item.effect && !['heal', 'fullheal', 'life'].includes(item.effect) ? item.name.toUpperCase() : null;
+    const label = item.effect && !['heal', 'fullheal', 'life'].includes(item.effect) ? t(item.name).toUpperCase() : null;
     const pts = this.addScore(item.points, it.x, it.y, item.color);
     if (label) this.particles.text(it.x, it.y - 0.9, label, item.color, { size: 0.55, life: 1.6, rise: 1.2 });
     this.particles.burst(it.x, it.y, [item.color, '#ffffff', '#ffe066'], 26, { speed: 5, life: 0.8, shape: 'star', size: 0.18 });
@@ -394,12 +395,12 @@ export class Game {
       case 'fullheal':
         this.health = this.maxHealth;
         this.audio.play('heal');
-        this.particles.text(p.x, p.y - 1, 'FULL ♥', '#ff4f8b', { size: 0.8 });
+        this.particles.text(p.x, p.y - 1, t('FULL ♥'), '#ff4f8b', { size: 0.8 });
         break;
       case 'life':
         this.lives++;
         this.audio.play('extraLife');
-        this.particles.text(p.x, p.y - 1, '1UP!', '#5dff9b', { size: 1.1, life: 1.6 });
+        this.particles.text(p.x, p.y - 1, t('1UP!'), '#5dff9b', { size: 1.1, life: 1.6 });
         break;
       case 'shield':
         this.shield = true;
@@ -442,7 +443,7 @@ export class Game {
         break;
       case 'fortune': {
         const [eff, text] = FORTUNES[Math.floor(rand() * FORTUNES.length)];
-        this.particles.text(p.x, p.y - 2, '“' + text + '”', '#ffe9b0', { size: 0.5, life: 3, rise: 0.8 });
+        this.particles.text(p.x, p.y - 2, '“' + t(text) + '”', '#ffe9b0', { size: 0.5, life: 3, rise: 0.8 });
         const src = Object.values(ITEM_BY_ID).find((i) => i.effect === eff) || {};
         this.applyEffect(eff, src);
         break;
